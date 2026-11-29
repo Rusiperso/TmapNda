@@ -4362,7 +4362,12 @@ class MapActivity : AppCompatActivity() {
                                 pendingRoadLimit = realRoadLimit
                                 pendingRoadLimitCount = 1
                             }
-                            if (pendingRoadLimitCount >= REQUIRED_CONSECUTIVE) {
+                            // v19.4.92: 20 이상 크게 떨어지는데 내 차는 새 제한보다 25% 넘게 빠르면 25번(약 25초) 확인.
+                            // 옆도로 오매칭이 2번만 버텨도 반영되던 구멍. #문제시 원복: 아래 need를 REQUIRED_CONSECUTIVE로
+                            val carKph = (OpenpilotStateRepository.freshVehicleSpeedMs() ?: 0.0) * 3.6
+                            val bigDrop = lastValidRoadLimit - realRoadLimit >= 20 && carKph >= realRoadLimit * 1.25
+                            val need = if (bigDrop) 25 else REQUIRED_CONSECUTIVE
+                            if (pendingRoadLimitCount >= need) {
                                 lastValidRoadLimit = realRoadLimit
                                 pendingRoadLimitCount = 0
                             }
@@ -4713,7 +4718,10 @@ class MapActivity : AppCompatActivity() {
     private var tmapScreenCenterSet: java.lang.reflect.Method? = null
     private val tmapDriverFrame = object : android.view.Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
+            val t0 = System.nanoTime()
             applyTmapDriverSide()
+            // 화면 끊김 진단 로그(2026-11-29). #문제시 원복: FrameJankMonitor 호출 3곳 제거
+            FrameJankMonitor.onFrame(this@MapActivity, frameTimeNanos, System.nanoTime() - t0)
             android.view.Choreographer.getInstance().postFrameCallback(this)
         }
     }
@@ -4741,6 +4749,7 @@ class MapActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        FrameJankMonitor.reset()
         android.view.Choreographer.getInstance().removeFrameCallback(tmapDriverFrame); android.view.Choreographer.getInstance().postFrameCallback(tmapDriverFrame)
         NavLogger.d(this, "[MapActivity lifecycle] onResume")
         // v: 신규기능(경유지/카테고리 버튼 표시 옵션) - 재억 지적으로 두 스위치로 분리.

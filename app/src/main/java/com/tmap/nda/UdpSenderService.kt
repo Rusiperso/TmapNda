@@ -335,6 +335,13 @@ class UdpSenderService : Service() {
     private val GENERAL_ROAD_LIMIT_REQUIRED_CONSECUTIVE_FAR_FROM_ROUTE_TURN = 15
     private val GENERAL_ROAD_LIMIT_TBT_NEAR_THRESHOLD_M = 250
     private val GENERAL_ROAD_LIMIT_MANY_LINKS = 10
+    // v19.4.92: 큰 폭 하락 + 내 차는 새 제한보다 훨씬 빠르게 달리는 중 = 옆도로 오매칭 의심. 확인 횟수 25(약 25초). #문제시 원복
+    private val GENERAL_ROAD_LIMIT_REQUIRED_CONSECUTIVE_BIG_DROP = 25
+    private fun bigDropWhileCruising(newLimit: Int, oldLimit: Int): Boolean {
+        if (oldLimit <= 0 || oldLimit - newLimit < 20) return false
+        val carKph = (OpenpilotStateRepository.freshVehicleSpeedMs() ?: return false) * 3.6
+        return carKph >= newLimit * 1.25
+    }
 
     // v: 재억 재설명(2026-09-02) - "잘 가다가 옆도로를 잡는 게 계속 문제. 70도로를 직진 중인데
     // 고가도로 아래 도로나 분기점으로 빠지는 도로의 속도를 갑자기 잡는다."
@@ -356,6 +363,7 @@ class UdpSenderService : Service() {
     // 못 채우고, 진짜 제한속도 변화(100->80 등)는 계속 유지되므로 정상 반영됨. #문제시 원복
     private val LIMIT_CHANGE_HOLD_MS = 6_000L
     private val LIMIT_RISE_HOLD_MS = 1_500L
+    private val LIMIT_BIG_DROP_HOLD_MS = 20_000L
     private val LIMIT_SINGLE_LINK_DROP_HOLD_MS = 4_000L
     private var pendingLimitValue = 0
     private var pendingLimitSince = 0L
@@ -423,13 +431,18 @@ class UdpSenderService : Service() {
         // 유지될 때만 수용. 나머지(상향, 방향 일치)는 예전처럼 즉시. #문제시 원복
         if (nearLinks == 1) {
             if (directionMatchesKakao || newLimit >= currentLimit) return true
-            return heldMs >= LIMIT_SINGLE_LINK_DROP_HOLD_MS
+            // v19.4.92: 큰 폭 하락인데 내 차는 새 제한보다 훨씬 빠르면 20초(NAS 로그: 카카오 안내 중에도 4~6초 만에 통과해 옆도로 값이 반영됨)
+            return heldMs >= (if (bigDropWhileCruising(newLimit, currentLimit)) LIMIT_BIG_DROP_HOLD_MS else LIMIT_SINGLE_LINK_DROP_HOLD_MS)
         }
 
         if (directionMatchesKakao) return true
         // v19.3.98: 값이 올라가는 쪽(진출로 -> 본선 복귀)은 잘못 받아도 위험이 작으니 짧게.
         // 6초는 티맵 값이 110<->60으로 뒤집히면 계속 리셋돼 복귀가 40초 늦어졌음. #문제시 원복
-        val needHoldMs = if (newLimit > currentLimit) LIMIT_RISE_HOLD_MS else LIMIT_CHANGE_HOLD_MS
+        val needHoldMs = when {
+            newLimit > currentLimit -> LIMIT_RISE_HOLD_MS
+            bigDropWhileCruising(newLimit, currentLimit) -> LIMIT_BIG_DROP_HOLD_MS   // v19.4.92. #문제시 원복: 이 줄 제거
+            else -> LIMIT_CHANGE_HOLD_MS
+        }
         return heldMs >= needHoldMs
     }
 
@@ -842,9 +855,12 @@ class UdpSenderService : Service() {
                         // 실제로 헷갈릴 수 있는 곳) 기존처럼 신중하게. #문제시 원복
                         val nearLinksNowForLimitSpeed = readTmapNearLinkCount()
                         val requiredConsecutiveNowForLimitSpeed = when {
-                            nearLinksNowForLimitSpeed == 1 -> 1
+                            // v19.4.92: 후보 도로가 1개일 때 바로 인정하던 것을 없앰. 옆도로·램프에 붙으면 후보가 1개로
+                            // 나오는 경우가 많아서 그대로 통과했음(NAS 로그 11/23~29, 본선→옆도로 값 튐). #문제시 원복: 이 줄을 "== 1 -> 1"로
                             routeExpectsExitOrTurnSoonForLimitSpeed &&
                                 nearLinksNowForLimitSpeed < GENERAL_ROAD_LIMIT_MANY_LINKS -> GENERAL_ROAD_LIMIT_REQUIRED_CONSECUTIVE
+                            // v19.4.92: 큰 폭 하락(20 이상)인데 내 차는 그 새 제한보다 25% 넘게 빨리 가는 중이면 더 오래 확인
+                            bigDropWhileCruising(currentLimitSpeed, generalRoadLimitSpeed) -> GENERAL_ROAD_LIMIT_REQUIRED_CONSECUTIVE_BIG_DROP
                             else -> GENERAL_ROAD_LIMIT_REQUIRED_CONSECUTIVE_FAR_FROM_ROUTE_TURN
                         }
                         // v: 재억 재설명(2026-09-02) - 카카오 안내 중이고 카카오 기준 본선 직진
@@ -1055,8 +1071,9 @@ class UdpSenderService : Service() {
                         // 예외로 2번 확인만에 60이 통과했다 복귀. 후보 도로가 아주 많으면 예외 제외. #문제시 원복
                         val manyCandidateRoads = nearLinksNow >= GENERAL_ROAD_LIMIT_MANY_LINKS
                         val requiredConsecutiveNow = when {
-                            nearLinksNow == 1 -> 1
+                            // v19.4.92: 후보 1개 즉시 인정 제거(위 limitSpeed 경로와 동일). #문제시 원복: "nearLinksNow == 1 -> 1" 복원
                             routeExpectsExitOrTurnSoon && !manyCandidateRoads -> GENERAL_ROAD_LIMIT_REQUIRED_CONSECUTIVE
+                            bigDropWhileCruising(realRoadLimit, generalRoadLimitSpeed) -> GENERAL_ROAD_LIMIT_REQUIRED_CONSECUTIVE_BIG_DROP
                             else -> GENERAL_ROAD_LIMIT_REQUIRED_CONSECUTIVE_FAR_FROM_ROUTE_TURN
                         }
                         // v: 재억 재설명(2026-09-02) - limitSpeed 경로와 동일하게, 카카오 기준

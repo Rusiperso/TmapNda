@@ -55,6 +55,7 @@ class TmapDrLocationProvider : SDKLocationProvider() {
                 ahead = null
                 NavLogger.d(context, "[티맵추측주행] GPS 복귀 - 실제 위치로 서서히 합침")
             }
+            FrameJankMonitor.noteLocation()
             listener?.onLocationChanged(applyBlend(l))
         }
         @Deprecated("old api") override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
@@ -323,6 +324,7 @@ class TmapDrLocationProvider : SDKLocationProvider() {
         next.time = System.currentTimeMillis()
         next.elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
         cur = next
+        FrameJankMonitor.noteLocation()
         listener?.onLocationChanged(next)
     }
 
