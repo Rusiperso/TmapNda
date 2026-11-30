@@ -3824,6 +3824,7 @@ class MapActivity : AppCompatActivity() {
                     hideKakaoOverlay()
                 } else {
                     NavLogger.d(this, "카카오 경로요청 성공, 안내 시작: $name")
+                    DiscordReporter.reportFirstUse(this, "카카오 길안내") // 신규 설치 첫 사용 1회 기록. #문제시 원복
                     // v: 재억 요청(2026-09-15) - KakaoNaviActivity와 동일하게 저장해둔 차종/연료 적용. #문제시 원복
                     trip.setRouteConfig(CarFuelSettings.buildRouteConfiguration(this))
                     val guidance = KNSDK.sharedGuidance()!!
@@ -4544,6 +4545,7 @@ class MapActivity : AppCompatActivity() {
                     override fun onFirstFix(ttffMillis: Int) {
                         binding.btnGpsStatus.text = "수신 양호"
                         binding.btnGpsStatus.setTextColor(android.graphics.Color.GREEN)
+                        DiscordReporter.reportFirstUse(this@MapActivity, "티맵 안전운전(GPS 잡힘)") // 신규 설치 첫 사용 1회 기록. #문제시 원복
                     }
                     override fun onSatelliteStatusChanged(status: android.location.GnssStatus) {
                         // v1.5: 정확도(accuracy) 기준 단일 표시로 통일했으므로 위성개수 기반

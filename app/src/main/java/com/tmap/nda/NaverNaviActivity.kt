@@ -871,6 +871,7 @@ class NaverNaviActivity : AppCompatActivity(), LocationListener {
                     return@runOnUiThread
                 }
                 NavLogger.d(this, "네이버 경로요청 성공, 안내 시작: $destName (${route.distanceMeters}m)")
+                DiscordReporter.reportFirstUse(this, "네이버 길안내") // 신규 설치 첫 사용 1회 기록. #문제시 원복
                 startNaverGuidance(route, destName, destLat, destLon)
             }
         }.start()

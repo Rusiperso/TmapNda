@@ -12,3 +12,5 @@ local.properties
 /app/build
 /buildSrc/build
 .claude/settings.local.json
+tools/firstuse/webhook.txt
+tools/firstuse/posted.txt

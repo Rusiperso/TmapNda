@@ -30,6 +30,7 @@ object DiscordReporter {
     private const val KEY_NICKNAME = "report_nickname"
     private const val KEY_INSTALL_ID = "report_install_id"
     private const val KEY_INSTALL_REPORTED = "install_reported"
+    private const val KEY_FIRSTUSE_PENDING = "first_use_pending" // 2026-11-30: 진짜 신규 설치일 때만 켜짐, 첫 길안내/안전운전 때 1회 기록 후 꺼짐
 
     // 크래시 로그를 파이어베이스 realtime database 문자열 값으로 저장하므로(파일 첨부가 아님),
     // 예전 디스코드 첨부(7MB)보다 훨씬 작게 잡음 - 문제 원인은 대부분 로그 끝부분에 있어서
@@ -114,7 +115,7 @@ object DiscordReporter {
         if (!isEnabled(context)) return
         val p = prefs(context)
         if (p.contains(KEY_INSTALL_ID) || p.getBoolean(KEY_INSTALL_REPORTED, false)) return
-        p.edit().putBoolean(KEY_INSTALL_REPORTED, true).apply()
+        p.edit().putBoolean(KEY_INSTALL_REPORTED, true).putBoolean(KEY_FIRSTUSE_PENDING, true).apply()
 
         val appContextSafe = context.applicationContext
         reportExecutor.execute {
@@ -131,6 +132,35 @@ object DiscordReporter {
                 )
             } catch (e: Exception) {
                 // 조용히 무시
+            }
+        }
+    }
+
+    /**
+     * 재억 요청(2026-11-30): 신규 설치한 사람이 실제로 쓰기 시작했는지 알기 위한 1회 기록.
+     * 티맵 안전운전(GPS 잡힘)·카카오·네이버 길안내 중 처음 시작되는 때 firstUse/<설치ID>에 한 번만 씀.
+     * 디코 웹훅은 앱에 넣지 않음(탈취·삭제 이력) - 비밀방 게시는 파이어베이스를 읽는 쪽에서 함. #문제시 원복
+     */
+    fun reportFirstUse(context: Context, how: String) {
+        val p = prefs(context)
+        if (!p.getBoolean(KEY_FIRSTUSE_PENDING, false)) return
+        p.edit().putBoolean(KEY_FIRSTUSE_PENDING, false).apply()
+        val appContextSafe = context.applicationContext
+        reportExecutor.execute {
+            try {
+                if (!ensureAnonymousAuth()) return@execute
+                val id = installId(appContextSafe)
+                FirebaseDatabase.getInstance().getReference("firstUse/$id").setValue(
+                    mapOf(
+                        "nickname" to getNickname(appContextSafe).ifBlank { "(미입력)" },
+                        "model" to "${Build.MANUFACTURER} ${Build.MODEL}",
+                        "appVersion" to appVersion(appContextSafe),
+                        "how" to how,
+                        "ts" to ServerValue.TIMESTAMP
+                    )
+                )
+            } catch (e: Exception) {
+                p.edit().putBoolean(KEY_FIRSTUSE_PENDING, true).apply() // 실패하면 다음 기회에 다시
             }
         }
     }

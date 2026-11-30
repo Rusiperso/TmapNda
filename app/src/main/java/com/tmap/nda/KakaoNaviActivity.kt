@@ -1077,6 +1077,7 @@ class KakaoNaviActivity : AppCompatActivity(), LocationListener {
                 // SDK 기본값(승용차+휘발유)으로만 계산됨. #문제시 원복
                 trip.setRouteConfig(CarFuelSettings.buildRouteConfiguration(this))
                 NavLogger.d(this, "카카오 경로요청 성공, 안내 시작: $destName")
+                DiscordReporter.reportFirstUse(this, "카카오 길안내") // 신규 설치 첫 사용 1회 기록. #문제시 원복
                 GuideExclusive.stopNaver(this)
                 showKakaoStatusBox(KakaoUsage.label(this))
                 // v12.9: 안내 이어가기 - 안내가 실제로 시작되는 이 시점에 목적지를 저장.
