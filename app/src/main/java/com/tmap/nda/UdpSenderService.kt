@@ -759,6 +759,7 @@ class UdpSenderService : Service() {
             startNdaSendLoop()
             startCommaHttpNaviLoop()
             startMainConnectionWatchdog()
+            startGpsWarmup()
             // v: 재억 제보(2026-08-28, 실기기 로그로 확인) - onCreate()에서 이 루프를 바로
             // 띄웠더니, isRunning이 아직 true로 안 바뀐 시점에 while(isActive &&
             // isRunning.get()) 첫 조건 검사가 걸려서 루프 자체가 시작하자마자 조용히
@@ -1823,6 +1824,45 @@ class UdpSenderService : Service() {
 
     /** openpilot이 5초마다 뿌리는 비콘("EON:ROAD_LIMIT_SERVICE:v1")과, request_gps=1 응답으로 오는
      *  GPS 위치 JSON({"location":[lat,lon,alt,speed,bearing,acc,time,vAcc,bAcc,sAcc]})을 같은 2899 포트에서 수신. */
+    // v: 윤후 로그(11/29) - GPS를 길안내 화면을 열 때에야 구독해서 첫 위치까지 41~101초 걸림(앱 켠 뒤 약 3분 낭비).
+    // 앱(서비스)이 켜지자마자 GPS 칩을 깨워둠. 첫 위치를 받고 30초(또는 최대 3분) 뒤에 스스로 끔. #문제시 원복
+    private var warmupListener: android.location.LocationListener? = null
+    private fun startGpsWarmup() {
+        try {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+            if (warmupListener != null) return
+            val lm = getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+            val startAt = android.os.SystemClock.elapsedRealtime()
+            val h = android.os.Handler(android.os.Looper.getMainLooper())
+            val l = object : android.location.LocationListener {
+                private var stopScheduled = false
+                override fun onLocationChanged(location: android.location.Location) {
+                    if (stopScheduled) return
+                    stopScheduled = true
+                    NavLogger.d(this@UdpSenderService, "[GPS예열] 앱 시작 후 ${android.os.SystemClock.elapsedRealtime() - startAt}ms에 첫 위치 확보 accuracy=${if (location.hasAccuracy()) location.accuracy else -1f}m")
+                    h.postDelayed({ stopGpsWarmup() }, 30_000L)
+                }
+                @Deprecated("old") override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+                override fun onProviderEnabled(provider: String) {}
+                override fun onProviderDisabled(provider: String) {}
+            }
+            warmupListener = l
+            lm.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER, 1000L, 0f, l, android.os.Looper.getMainLooper())
+            h.postDelayed({ stopGpsWarmup() }, 180_000L)
+            NavLogger.d(this, "[GPS예열] 앱 시작과 함께 GPS 구독 시작")
+        } catch (e: Exception) {
+            NavLogger.e(this, "[GPS예열] 시작 실패: ${e.message}")
+        }
+    }
+
+    private fun stopGpsWarmup() {
+        val l = warmupListener ?: return
+        warmupListener = null
+        try { (getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager).removeUpdates(l) } catch (_: Exception) {}
+        NavLogger.d(this, "[GPS예열] 종료")
+    }
+
     private fun startMainConnectionWatchdog() {
         serviceScope.launch(Dispatchers.IO) {
             while (isActive && isRunning.get()) {
@@ -2304,6 +2344,7 @@ class UdpSenderService : Service() {
     }
 
     override fun onDestroy() {
+        stopGpsWarmup()
         // v: 오늘 실주행 로그로 확인됨 - 카카오 화면 전환 직후 UDP 수신이 갑자기 조용히
         // 멈추고 다시는 안 살아났는데, onDestroy()에 로그가 단 한 줄도 없어서 "서비스
         // 자체가 죽은 건지, 다른 이유인지"조차 알 방법이 없었음. 최우선으로 로그부터
