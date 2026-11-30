@@ -130,7 +130,7 @@ object NasLogUploader {
         if (nick in OWNER_NICKS) return "/1. 디코 연결"
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         var json = prefs.getString("nas_disc_json", null)
-        if (json == null || System.currentTimeMillis() - prefs.getLong("nas_disc_at", 0L) > 60 * 60 * 1000L) {
+        if (json == null || System.currentTimeMillis() - prefs.getLong("nas_disc_at", 0L) > 10 * 60 * 1000L) { // 2026-11-30: 1시간→10분(보드 판정 변경이 빨리 반영되게)
             fetchDiscList()?.let { json = it; prefs.edit().putString("nas_disc_json", it).putLong("nas_disc_at", System.currentTimeMillis()).apply() }
         }
         val j = JSONObject(json ?: return null)
