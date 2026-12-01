@@ -755,6 +755,7 @@ class UdpSenderService : Service() {
             startObservingEDC()
             startSendingLoop()
             startReceivingLoop()
+            startV6ReceiveLoop() // v19.4.96 v6 대응. #문제시 원복
             startNdaListenLoop()
             startNdaSendLoop()
             startCommaHttpNaviLoop()
@@ -1638,18 +1639,18 @@ class UdpSenderService : Service() {
                 NavLogger.d(this@UdpSenderService, "openpilot UDP 수신 소켓 bind 성공: 0.0.0.0:7705 / 폰 현재 IP: ${getLocalIpAddressesSummary()}")
 
                 val buffer = ByteArray(4096)
-                var lastActive: Boolean? = null
-                var lastActivePeriodicLogTime = 0L
                 while (isActive && isRunning.get()) {
                     val packet = DatagramPacket(buffer, buffer.size)
                     try {
                         socket.receive(packet)
                     } catch (e: java.net.SocketTimeoutException) {
                         // 상태가 바뀔 때만 로그 (매 5초 반복 스팸 방지). 계속 끊긴 상태면 조용히 재시도만.
-                        if (lastActive != false) {
+                        // v19.4.96: v6 경로로 콤마 패킷이 들어오고 있으면 v4 수신 타임아웃을 끊김으로 보지 않음. #문제시 원복
+                        if (System.currentTimeMillis() - lastV6OpPacketTime < 5000L) continue
+                        if (opLastActive != false) {
                             NavLogger.e(this@UdpSenderService, "openpilot으로부터 5초간 UDP 수신 없음 (연결 끊김 또는 openpilot 미실행 가능성) / 폰 현재 IP: ${getLocalIpAddressesSummary()}")
                             OpenpilotStateRepository.updateState("-", "-", 0, 0, false)
-                            lastActive = false
+                            opLastActive = false
                         }
                         continue
                     } catch (e: java.io.IOException) {
@@ -1677,82 +1678,8 @@ class UdpSenderService : Service() {
                         delay(2000)
                         continue
                     }
-                    val data = String(packet.data, 0, packet.length, Charsets.UTF_8)
-                    // v: 재억 제보(2026-09-03) - 콤마(carrot_man.broadcast_version_info)는 폰에서
-                    // 패킷을 한 번이라도 받으면 그때부터 폰 주소로 **초당 20개**를 직접 쏘고,
-                    // 못 받는 동안에는 브로드캐스트로 **초당 1개**만 뿌리게 돼 있음. 즉 이 숫자
-                    // 하나로 "콤마가 우리 패킷을 받고 있는가"가 그대로 판정됨 - 카메라 감속이
-                    // 안 되는 이유를 앱/콤마 중 어느 쪽으로 좁힐지 이걸로 갈린다. #문제시 원복
-                    opPacketCount++
-                    try {
-                        val json = JSONObject(data)
-                        val carrot2 = json.optString("Carrot2", "-")
-                        // v: 재억 제보(2026-08-12) - "Cruise On인데 콤마 연결 중이라니 말이
-                        // 안 된다"는 정확한 지적. 원인: ip를 openpilot이 JSON 본문 안에 자기가
-                        // 적어넣은 "ip" 필드값으로 판단하고 있었는데, 이 필드가 아직 안 채워져서
-                        // "-"로 오는 경우가 있었음 - 그러면 active=true(Cruise On)는 정상 수신했는데
-                        // ip="-"(연결 안 됨 판정)가 동시에 성립하는 모순이 생김. 패킷이 도착했다는
-                        // 것 자체가 이미 "연결됨"의 증거이므로, 본문 필드 대신 실제 패킷 발신자
-                        // 주소(packet.address)를 신뢰하도록 변경. #문제시 원복
-                        val ip = packet.address?.hostAddress ?: json.optString("ip", "-")
-
-                        // v: 재억 제보(2026-08-13, "불안정 또 뜸") - 판정 기준(4회/3초→6회/4초)을
-                        // 아무리 완화해도 "불안정"이 계속 뜨는 근본 원인을 로그로 확인함. 콤마가
-                        // 이 포트로 두 종류 패킷을 섞어 보냄: 1) {"ip":..,"navi_debug":1} 같은
-                        // active 키 자체가 없는 ping성 패킷, 2) active 키가 있는 진짜 상태 패킷.
-                        // json.optBoolean("active", false)가 키 없을 때 기본값 false를 리턴해서,
-                        // ping 패킷이 올 때마다 "active가 true->false로 바뀜"으로 오인되고 바로
-                        // 다음 진짜 패킷에서 다시 true로 바뀌는 가짜 전환이 패킷 사이클마다(초당
-                        // 여러 번) 반복되고 있었음. 이게 실제 크루즈 흔들림과 무관하게 불안정
-                        // 판정 문턱을 기계적으로 계속 넘기고 있었던 것. active 키가 아예 없는
-                        // 패킷(=상태 정보가 없는 ping)은 상태 갱신 자체를 건너뛰도록 수정.
-                        // 단 lastPacketReceivedTime(연결 끊김 감시용)은 패킷이 온 것 자체는
-                        // 맞으므로 그대로 갱신함. #문제시 원복
-                        if (!json.has("active")) {
-                            lastPacketReceivedTime = System.currentTimeMillis()
-                        } else {
-                            val trafficState = json.optInt("trafficState", 0)
-                            val xState = json.optInt("xState", 0)
-                            val active = json.optBoolean("active", false)
-
-                        // v: 재억 제보(2026-09-03) - 콤마가 매 패킷에 자기가 인식 중인 카메라까지
-                        // 거리(sdi_dist)와 회전까지 거리(tbt_dist)를 실어 보내주고 있었는데,
-                        // 이 값이 담긴 원본 JSON은 1분에 한 번 표본으로만 남고 있어서 22분 주행
-                        // 로그에 표본이 12개뿐이었음. 값만 따로 뽑아 [전체상태]에서 우리가 보낸
-                        // 값과 나란히 보이게 함. #문제시 원복
-                        if (json.has("sdi_dist")) opEchoSdiDist = json.optInt("sdi_dist", -1)
-                        if (json.has("tbt_dist")) opEchoTbtDist = json.optDouble("tbt_dist", -1.0).toInt()
-
-                        if (lastActive != active) {
-                            NavLogger.d(this@UdpSenderService, "openpilot 연결 상태 변경: active=$active, ip=${packet.address?.hostAddress}, carrot2=$carrot2")
-                            // v1.6: '크루즈 작동 중인데 OP OFF로 뜬다'는 사용자 지적 진단용 - active
-                            // 필드 외에 다른 키가 있는지 원본 JSON을 그대로 로그에 남김
-                            // (상태 변화 시에만, 스팸 방지). #문제시 원복
-                            // v: 재억 요청(2026-09-03) - 정체 구간에선 active가 수백 번 토글돼서
-                            // 이 원본 JSON(한 줄 400바이트)만 60KB를 차지했음. 파싱된 [OP상태]
-                            // 줄에 핵심 값은 이미 다 있으니, 원본은 1분에 한 번만 표본으로 남김. #문제시 원복
-                            NavLogger.dThrottled(this@UdpSenderService, "op_raw", 60_000L, "[OP상태? 원본] $data")
-                            lastActive = active
-                        }
-                        // v4.5: 위 로그는 값이 "바뀔 때만" 찍혀서, active가 계속 false로
-                        // 고정돼있으면(=바뀐 적이 없으면) 로그에 단 한 번만 남고 그 뒤로는
-                        // 전혀 안 찍혀서 실제로 크루즈 켠 순간에 뭘 받고 있었는지 확인이
-                        // 안 됐음(사용자 지적: 로그에 active= 기록이 거의 없다). 5초마다
-                        // 지금 값을 무조건 한 번씩 찍어서, 다음 로그 캡처 때 그 순간의
-                        // 실제 값을 확실히 볼 수 있게 함. #문제시 원복
-                        if (System.currentTimeMillis() - lastActivePeriodicLogTime > 5000) {
-                            lastActivePeriodicLogTime = System.currentTimeMillis()
-                            NavLogger.dIfChanged(this@UdpSenderService, "op_state", "[OP상태] active=$active, xState=$xState, trafficState=$trafficState, ip=$ip, carrot2=$carrot2")
-                        }
-
-                        OpenpilotStateRepository.updateState(carrot2, ip, trafficState, xState, active)
-                        // 차량 속도(콤마 v_ego_kph) - GPS가 끊긴 터널에서 추측 주행에 쓴다. #문제시 원복
-                        if (json.has("v_ego_kph")) OpenpilotStateRepository.setVehicleSpeed(json.optDouble("v_ego_kph", 0.0) / 3.6)
-                        lastPacketReceivedTime = System.currentTimeMillis()
-                        }
-                    } catch (e: Exception) {
-                        NavLogger.e(this@UdpSenderService, "openpilot UDP 패킷 파싱 실패: ${e.message}, raw=$data")
-                    }
+                    lastV4OpPacketTime = System.currentTimeMillis()
+                    handleOpPacket(String(packet.data, 0, packet.length, Charsets.UTF_8), packet.address?.hostAddress)
                 }
             } catch (e: Exception) {
                 NavLogger.e(this@UdpSenderService, "openpilot UDP 수신 소켓 bind/수신 실패: ${e.message}")
@@ -1760,8 +1687,170 @@ class UdpSenderService : Service() {
         }
     }
 
+    // ===== v19.4.96: IPv6 대응 =====
+    // 배경(2026-12-01 토리 로그): 아이폰 핫스팟이 폰에 IPv4 없이 IPv6만 줄 때(v4-wlan0=192.0.0.4 같은 가짜 v4뿐) 기존 v4 방송
+    // (255.255.255.255 / 7705·7706)으로는 콤마를 못 찾았음. v4 경로는 그대로 두고, v4가 안 될 때만 쓰는 v6 경로를 따로 추가:
+    //  - 폰 -> 콤마: 링크로컬 전체 멀티캐스트 ff02::1 의 UDP 7716 (페이로드는 v4와 동일)
+    //  - 콤마 -> 폰: 폰 v6 주소의 UDP 7715 (콤마가 폰 패킷을 받은 뒤부터 유니캐스트)
+    // 규칙: 최근 3초 안에 v4로 콤마 패킷이 들어오면 v6는 아예 보내지 않음(v4 우선, 서로 섞여 흔들리지 않게). #문제시 원복: 이 블록 전체와 호출부 제거
+    private val V6_SEND_PORT = 7716
+    private val V6_RECV_PORT = 7715
+    @Volatile private var lastV4OpPacketTime = 0L
+    @Volatile private var lastV6OpPacketTime = 0L
+    @Volatile private var opLastActive: Boolean? = null
+    private var opLastActivePeriodicLogTime = 0L
+    private var v6SendSocket: DatagramSocket? = null
+    private var v6RecvSocket: DatagramSocket? = null
+
+    private fun handleOpPacket(data: String, srcAddr: String?) {
+        // v: 재억 제보(2026-09-03) - 콤마(carrot_man.broadcast_version_info)는 폰에서
+        // 패킷을 한 번이라도 받으면 그때부터 폰 주소로 **초당 20개**를 직접 쏘고,
+        // 못 받는 동안에는 브로드캐스트로 **초당 1개**만 뿌리게 돼 있음. 즉 이 숫자
+        // 하나로 "콤마가 우리 패킷을 받고 있는가"가 그대로 판정됨 - 카메라 감속이
+        // 안 되는 이유를 앱/콤마 중 어느 쪽으로 좁힐지 이걸로 갈린다. #문제시 원복
+        opPacketCount++
+        try {
+            val json = JSONObject(data)
+            val carrot2 = json.optString("Carrot2", "-")
+            // v: 재억 제보(2026-08-12) - "Cruise On인데 콤마 연결 중이라니 말이
+            // 안 된다"는 정확한 지적. 원인: ip를 openpilot이 JSON 본문 안에 자기가
+            // 적어넣은 "ip" 필드값으로 판단하고 있었는데, 이 필드가 아직 안 채워져서
+            // "-"로 오는 경우가 있었음 - 그러면 active=true(Cruise On)는 정상 수신했는데
+            // ip="-"(연결 안 됨 판정)가 동시에 성립하는 모순이 생김. 패킷이 도착했다는
+            // 것 자체가 이미 "연결됨"의 증거이므로, 본문 필드 대신 실제 패킷 발신자
+            // 주소(packet.address)를 신뢰하도록 변경. #문제시 원복
+            val ip = srcAddr ?: json.optString("ip", "-")
+
+            // v: 재억 제보(2026-08-13, "불안정 또 뜸") - 판정 기준(4회/3초→6회/4초)을
+            // 아무리 완화해도 "불안정"이 계속 뜨는 근본 원인을 로그로 확인함. 콤마가
+            // 이 포트로 두 종류 패킷을 섞어 보냄: 1) {"ip":..,"navi_debug":1} 같은
+            // active 키 자체가 없는 ping성 패킷, 2) active 키가 있는 진짜 상태 패킷.
+            // json.optBoolean("active", false)가 키 없을 때 기본값 false를 리턴해서,
+            // ping 패킷이 올 때마다 "active가 true->false로 바뀜"으로 오인되고 바로
+            // 다음 진짜 패킷에서 다시 true로 바뀌는 가짜 전환이 패킷 사이클마다(초당
+            // 여러 번) 반복되고 있었음. 이게 실제 크루즈 흔들림과 무관하게 불안정
+            // 판정 문턱을 기계적으로 계속 넘기고 있었던 것. active 키가 아예 없는
+            // 패킷(=상태 정보가 없는 ping)은 상태 갱신 자체를 건너뛰도록 수정.
+            // 단 lastPacketReceivedTime(연결 끊김 감시용)은 패킷이 온 것 자체는
+            // 맞으므로 그대로 갱신함. #문제시 원복
+            if (!json.has("active")) {
+                lastPacketReceivedTime = System.currentTimeMillis()
+            } else {
+                val trafficState = json.optInt("trafficState", 0)
+                val xState = json.optInt("xState", 0)
+                val active = json.optBoolean("active", false)
+
+            // v: 재억 제보(2026-09-03) - 콤마가 매 패킷에 자기가 인식 중인 카메라까지
+            // 거리(sdi_dist)와 회전까지 거리(tbt_dist)를 실어 보내주고 있었는데,
+            // 이 값이 담긴 원본 JSON은 1분에 한 번 표본으로만 남고 있어서 22분 주행
+            // 로그에 표본이 12개뿐이었음. 값만 따로 뽑아 [전체상태]에서 우리가 보낸
+            // 값과 나란히 보이게 함. #문제시 원복
+            if (json.has("sdi_dist")) opEchoSdiDist = json.optInt("sdi_dist", -1)
+            if (json.has("tbt_dist")) opEchoTbtDist = json.optDouble("tbt_dist", -1.0).toInt()
+
+            if (opLastActive != active) {
+                NavLogger.d(this@UdpSenderService, "openpilot 연결 상태 변경: active=$active, ip=${srcAddr}, carrot2=$carrot2")
+                // v1.6: '크루즈 작동 중인데 OP OFF로 뜬다'는 사용자 지적 진단용 - active
+                // 필드 외에 다른 키가 있는지 원본 JSON을 그대로 로그에 남김
+                // (상태 변화 시에만, 스팸 방지). #문제시 원복
+                // v: 재억 요청(2026-09-03) - 정체 구간에선 active가 수백 번 토글돼서
+                // 이 원본 JSON(한 줄 400바이트)만 60KB를 차지했음. 파싱된 [OP상태]
+                // 줄에 핵심 값은 이미 다 있으니, 원본은 1분에 한 번만 표본으로 남김. #문제시 원복
+                NavLogger.dThrottled(this@UdpSenderService, "op_raw", 60_000L, "[OP상태? 원본] $data")
+                opLastActive = active
+            }
+            // v4.5: 위 로그는 값이 "바뀔 때만" 찍혀서, active가 계속 false로
+            // 고정돼있으면(=바뀐 적이 없으면) 로그에 단 한 번만 남고 그 뒤로는
+            // 전혀 안 찍혀서 실제로 크루즈 켠 순간에 뭘 받고 있었는지 확인이
+            // 안 됐음(사용자 지적: 로그에 active= 기록이 거의 없다). 5초마다
+            // 지금 값을 무조건 한 번씩 찍어서, 다음 로그 캡처 때 그 순간의
+            // 실제 값을 확실히 볼 수 있게 함. #문제시 원복
+            if (System.currentTimeMillis() - opLastActivePeriodicLogTime > 5000) {
+                opLastActivePeriodicLogTime = System.currentTimeMillis()
+                NavLogger.dIfChanged(this@UdpSenderService, "op_state", "[OP상태] active=$active, xState=$xState, trafficState=$trafficState, ip=$ip, carrot2=$carrot2")
+            }
+
+            OpenpilotStateRepository.updateState(carrot2, ip, trafficState, xState, active)
+            // 차량 속도(콤마 v_ego_kph) - GPS가 끊긴 터널에서 추측 주행에 쓴다. #문제시 원복
+            if (json.has("v_ego_kph")) OpenpilotStateRepository.setVehicleSpeed(json.optDouble("v_ego_kph", 0.0) / 3.6)
+            lastPacketReceivedTime = System.currentTimeMillis()
+            }
+        } catch (e: Exception) {
+            NavLogger.e(this@UdpSenderService, "openpilot UDP 패킷 파싱 실패: ${e.message}, raw=$data")
+        }
+    }
+
+    /** 지금 Wi-Fi 네트워크가 IPv6 주소를 갖고 있으면 (네트워크, 인터페이스) 반환. 없으면 null. */
+    private fun findWifiV6(): Pair<Network, java.net.NetworkInterface>? {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return null
+        val net = cm.allNetworks.firstOrNull { n ->
+            val caps = cm.getNetworkCapabilities(n)
+            caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        } ?: return null
+        val lp = cm.getLinkProperties(net) ?: return null
+        if (lp.linkAddresses.none { it.address is java.net.Inet6Address && !it.address.isLoopbackAddress }) return null
+        val nif = lp.interfaceName?.let { java.net.NetworkInterface.getByName(it) } ?: return null
+        return net to nif
+    }
+
+    private fun sendSdiDataV6(buffer: ByteArray) {
+        try {
+            if (System.currentTimeMillis() - lastV4OpPacketTime < 3000L) return   // v4로 잘 되는 중이면 v6는 쓰지 않음
+            val (net, nif) = findWifiV6() ?: return
+            var sock = v6SendSocket
+            if (sock == null || sock.isClosed) {
+                sock = DatagramSocket(null)
+                net.bindSocket(sock)
+                sock.bind(java.net.InetSocketAddress(0))
+                v6SendSocket = sock
+                NavLogger.d(this, "[v6] 송신 소켓 생성 (iface=${nif.name})")
+            }
+            val group = ByteArray(16).also { it[0] = 0xff.toByte(); it[1] = 0x02; it[15] = 0x01 }   // ff02::1
+            val addr = java.net.Inet6Address.getByAddress(null, group, nif)
+            sock.send(DatagramPacket(buffer, buffer.size, addr, V6_SEND_PORT))
+            NavLogger.dThrottled(this, "v6_send", 30_000L, "[v6] 콤마로 v6 멀티캐스트 송신 중 (iface=${nif.name}, v4 수신 ${(System.currentTimeMillis() - lastV4OpPacketTime) / 1000}초째 없음)")
+        } catch (e: Exception) {
+            try { v6SendSocket?.close() } catch (_: Exception) {}
+            v6SendSocket = null
+            NavLogger.dThrottled(this, "v6_send_err", 30_000L, "[v6] 송신 실패: ${e.javaClass.simpleName} ${e.message}")
+        }
+    }
+
+    private fun startV6ReceiveLoop() {
+        serviceScope.launch(Dispatchers.IO) {
+            val buf = ByteArray(4096)
+            while (isActive && isRunning.get()) {
+                var s: DatagramSocket? = null
+                try {
+                    s = DatagramSocket(null)
+                    s.reuseAddress = true
+                    bindToWifiIfAvailable(s, "openpilot v6 수신용($V6_RECV_PORT)")
+                    s.bind(java.net.InetSocketAddress(V6_RECV_PORT))   // 와일드카드(::) - v6 수신
+                    s.soTimeout = 5000
+                    v6RecvSocket = s
+                    NavLogger.d(this@UdpSenderService, "[v6] 수신 소켓 bind 성공: :$V6_RECV_PORT")
+                    while (isActive && isRunning.get()) {
+                        val p = DatagramPacket(buf, buf.size)
+                        try { s.receive(p) } catch (e: java.net.SocketTimeoutException) { continue }
+                        lastV6OpPacketTime = System.currentTimeMillis()
+                        NavLogger.dThrottled(this@UdpSenderService, "v6_recv", 30_000L, "[v6] 콤마 패킷 수신 중 (from=${p.address?.hostAddress})")
+                        handleOpPacket(String(p.data, 0, p.length, Charsets.UTF_8), p.address?.hostAddress)
+                    }
+                } catch (e: Exception) {
+                    if (!isActive || !isRunning.get()) break
+                    NavLogger.dThrottled(this@UdpSenderService, "v6_recv_err", 30_000L, "[v6] 수신 오류(재시도): ${e.javaClass.simpleName} ${e.message}")
+                    delay(3000)
+                } finally {
+                    try { s?.close() } catch (_: Exception) {}
+                    v6RecvSocket = null
+                }
+            }
+        }
+    }
+
     private fun sendSdiData() {
         if (latestPayload == "{}") return
+        sendSdiDataV6(latestPayload.toByteArray(Charsets.UTF_8)) // v19.4.96: v4가 안 될 때만 실제로 나감. #문제시 원복
         try {
             val buffer = latestPayload.toByteArray(Charsets.UTF_8)
 
@@ -2011,7 +2100,7 @@ class UdpSenderService : Service() {
                 try {
                     val commaIp = OpenpilotStateRepository.state.value?.ip?.takeIf { it.isNotEmpty() && it != "-" }
                         ?: ndaRemoteAddr?.hostAddress
-                    if (commaIp != null && latestPayload != "{}") {
+                    if (commaIp != null && !commaIp.contains(':') && latestPayload != "{}") { // v6 주소로는 HTTP 보조채널을 쓰지 않음(v19.4.96)
                         val bodyJson = JSONObject().apply {
                             put("rgdata", JSONObject(latestPayload))
                             put("timestamp_ms", System.currentTimeMillis())
@@ -2382,6 +2471,8 @@ class UdpSenderService : Service() {
 
         udpSocket?.close()
         receiveSocket?.close()
+        v6RecvSocket?.close()
+        v6SendSocket?.close()
         ndaListenSocket?.close()
         ndaSendSocket?.close()
 

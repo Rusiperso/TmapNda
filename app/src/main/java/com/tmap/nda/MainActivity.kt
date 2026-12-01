@@ -170,6 +170,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         NavLogger.appContext = applicationContext
+        // v19.4.96: 신규 설치 판정은 설치ID가 처음 만들어지기 "전에" 해야 하므로 아래 [기기] 로그 줄(설치ID를 만들어버림)보다 먼저 호출.
+        // v19.4.68에서 로그 줄이 앞에 들어가면서 판정이 항상 "기존 설치"가 돼 신규 알림이 끊겼음(installs 11/04 이후 0건). #문제시 원복
+        DiscordReporter.reportInstallIfNew(applicationContext)
         // v19.4.68: 로그를 받았을 때 어느 기기 것인지 알 수 있게, 앱이 켜질 때 설치 번호·닉네임·모델을 한 줄 남김. #문제시 원복
         try {
             NavLogger.d(
