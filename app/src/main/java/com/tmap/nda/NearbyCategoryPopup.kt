@@ -541,10 +541,10 @@ object NearbyCategoryPopup {
             val filteredHits = if (evSpeedFilter == null) {
                 kakaoHits
             } else {
+                // 2026-12-02: 충전기 정보를 못 찾은 충전소는 숨기지 않고 남김("충전기 정보 없음"으로 표시).
                 kakaoHits.filter { entry ->
-                    envStations.any { st ->
-                        distMeters(entry.lat, entry.lon, st.lat, st.lon) <= 150.0 && speedLabel(st) == evSpeedFilter
-                    }
+                    val nearbyEnv = envStations.filter { st -> distMeters(entry.lat, entry.lon, st.lat, st.lon) <= 150.0 }
+                    nearbyEnv.isEmpty() || nearbyEnv.any { st -> speedLabel(st) == evSpeedFilter }
                 }
             }
             val filterRow = makeRow(context, "속도 필터: ${evSpeedFilter ?: "전체"} (탭해서 변경)", null, true, 13f) {
@@ -589,15 +589,9 @@ object NearbyCategoryPopup {
             rightList.removeAllViews()
             rightList.addView(makeRow(context, "검색 중...", null, false, 16f) {})
             performKeywordSearchShared(context, httpClient, restKey, "전기차 충전소", curLat, curLon, maxPages = 5) { kakaoHits ->
-                val evKey = context.getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE)
-                    .getString("ev_charger_api_key", null)
-                if (evKey.isNullOrBlank()) {
-                    // 상태 정보용 키가 없어도 위치 검색(카카오)은 그대로 보여줌
-                    (context as? android.app.Activity)?.runOnUiThread { renderChargers(kakaoHits, emptyList()) }
-                    return@performKeywordSearchShared
-                }
-                EvChargerHelper.fetchNearby(context, httpClient, evKey, restKey, curLat, curLon) { envStations ->
-                    NavLogger.d(context, "[전기차충전소] 카카오 ${kakaoHits.size}건 + 환경공단 ${envStations.size}건 매칭")
+                // 2026-12-02: 키 없이 태블릿이 만든 격자 파일을 읽음(EvChargerHelper 설명 참고). #문제시 원복
+                EvChargerHelper.fetchNearby(context, httpClient, curLat, curLon) { envStations ->
+                    NavLogger.d(context, "[전기차충전소] 카카오 ${kakaoHits.size}건 + 충전기 ${envStations.size}대 매칭")
                     (context as? android.app.Activity)?.runOnUiThread { renderChargers(kakaoHits, envStations) }
                 }
             }
