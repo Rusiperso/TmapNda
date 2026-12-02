@@ -58,6 +58,23 @@ object OpenpilotStateRepository {
     private val _ndaConnected = MutableLiveData(false)
     val ndaConnected: LiveData<Boolean> get() = _ndaConnected
 
+    // v: 재억 요청(2026-12-02) - 앱은 신호를 보내는데 콤마 쪽 회신이 하나도 없는 경우
+    // (써니파일럿처럼 수신부가 없는 포크)를 "연결 대기"와 구분해 "Comma 회신 없음" 한 줄로 표시.
+    // 신호를 한 번이라도 내보냈는지만 들고 있음. #문제시 원복
+    private val _sending = MutableLiveData(false)
+    val sending: LiveData<Boolean> get() = _sending
+
+    fun markSending(sending: Boolean) {
+        if (_sending.value != sending) _sending.postValue(sending)
+    }
+
+    /** 신호는 내보내는데 콤마에서 어떤 회신도 못 받은 상태. */
+    fun isNoReply(): Boolean {
+        val s = _state.value
+        val mainConnected = s != null && s.ip.isNotEmpty() && s.ip != "-"
+        return _sending.value == true && !mainConnected && _ndaConnected.value != true
+    }
+
     @Volatile private var vehicleSpeedMs = 0.0
     @Volatile private var vehicleSpeedAt = 0L
 

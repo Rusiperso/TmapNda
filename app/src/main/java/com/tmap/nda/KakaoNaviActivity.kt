@@ -1513,12 +1513,18 @@ class KakaoNaviActivity : AppCompatActivity(), LocationListener {
                 binding.tvConnectionStatus?.setTextColor(android.graphics.Color.parseColor("#4CAF50"))
                 binding.vConnectionDot?.setBackgroundResource(R.drawable.shape_circle_green)
             } else {
-                binding.tvConnectionStatus?.text = "Comma 연결 대기"
+                // v19.4.97: 신호는 보내는데 회신이 없으면 "연결 대기" 대신 "회신 없음" 한 줄. #문제시 원복
+                binding.tvConnectionStatus?.text =
+                    if (OpenpilotStateRepository.isNoReply()) "Comma 회신 없음" else "Comma 연결 대기"
                 binding.tvConnectionStatus?.setTextColor(android.graphics.Color.parseColor("#C8C8C8"))
                 binding.vConnectionDot?.setBackgroundResource(R.drawable.shape_circle_gray)
             }
         }
         OpenpilotStateRepository.ndaConnected.observe(this) { updateConnectionUi() }
+        OpenpilotStateRepository.sending.observe(this) {
+            updateConnectionUi()
+            OpenpilotStateRepository.state.value?.let { s -> if (OpenpilotStateRepository.isNoReply()) binding.tvActiveStatus?.visibility = View.GONE }
+        }
 
         OpenpilotStateRepository.state.observe(this) { state ->
             // v4.23: MapActivity와 동일 - 원본 active 대신 안정화된 displayActive 사용,
@@ -1533,6 +1539,7 @@ class KakaoNaviActivity : AppCompatActivity(), LocationListener {
                     binding.tvActiveStatus?.text = "Cruise On"
                     binding.tvActiveStatus?.setTextColor(android.graphics.Color.parseColor("#4FC3F7"))
                 }
+                OpenpilotStateRepository.isNoReply() -> binding.tvActiveStatus?.visibility = View.GONE
                 // v: 재억 요청(2026-11-15) - 상태(active) 회신을 안 보내는 콤마(npilot 등)는 크루즈 줄을 숨김. #문제시 원복
                 OpenpilotStateRepository.ndaConnected.value == true && (state.ip.isEmpty() || state.ip == "-") -> {
                     binding.tvActiveStatus?.visibility = View.GONE

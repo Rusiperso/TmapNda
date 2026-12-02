@@ -1888,6 +1888,7 @@ class UdpSenderService : Service() {
                     lastError = e
                 }
             }
+            if (anySucceeded) OpenpilotStateRepository.markSending(true) // v19.4.97: 회신 없음 표시용. #문제시 원복
             if (!anySucceeded && lastError != null) throw lastError
         } catch (e: Exception) {
             val now = System.currentTimeMillis()
@@ -2433,6 +2434,7 @@ class UdpSenderService : Service() {
     }
 
     override fun onDestroy() {
+        OpenpilotStateRepository.markSending(false)
         stopGpsWarmup()
         // v: 오늘 실주행 로그로 확인됨 - 카카오 화면 전환 직후 UDP 수신이 갑자기 조용히
         // 멈추고 다시는 안 살아났는데, onDestroy()에 로그가 단 한 줄도 없어서 "서비스

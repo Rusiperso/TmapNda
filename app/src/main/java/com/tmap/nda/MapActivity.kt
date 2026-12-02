@@ -696,12 +696,18 @@ class MapActivity : AppCompatActivity() {
                 binding.tvConnectionStatus.setTextColor(android.graphics.Color.parseColor("#4CAF50"))
             } else {
                 binding.vConnectionDot.setBackgroundResource(R.drawable.shape_circle_gray)
-                binding.tvConnectionStatus.text = "Comma 연결 대기"
+                // v19.4.97: 신호는 보내는데 회신이 없으면 "연결 대기" 대신 "회신 없음" 한 줄. #문제시 원복
+                binding.tvConnectionStatus.text =
+                    if (OpenpilotStateRepository.isNoReply()) "Comma 회신 없음" else "Comma 연결 대기"
                 binding.tvConnectionStatus.setTextColor(android.graphics.Color.parseColor("#C8C8C8"))
             }
         }
 
         OpenpilotStateRepository.ndaConnected.observe(this) { updateConnectionUi() }
+        OpenpilotStateRepository.sending.observe(this) {
+            updateConnectionUi()
+            if (OpenpilotStateRepository.isNoReply()) binding.tvActiveStatus.visibility = View.GONE
+        }
 
         OpenpilotStateRepository.state.observe(this) { state ->
             binding.tvCarrotVersion.text = state.carrot2
@@ -725,6 +731,7 @@ class MapActivity : AppCompatActivity() {
                     binding.tvActiveStatus.setTextColor(android.graphics.Color.parseColor("#4FC3F7"))
                     binding.tvActiveStatus.background = null
                 }
+                OpenpilotStateRepository.isNoReply() -> binding.tvActiveStatus.visibility = View.GONE
                 // v: 재억 요청(2026-11-15) - 상태(active) 회신을 안 보내는 콤마(npilot 등)는 크루즈 줄을 숨김. #문제시 원복
                 OpenpilotStateRepository.ndaConnected.value == true && (state.ip.isEmpty() || state.ip == "-") -> {
                     binding.tvActiveStatus.visibility = View.GONE
