@@ -1712,6 +1712,13 @@ class UdpSenderService : Service() {
         try {
             val json = JSONObject(data)
             val carrot2 = json.optString("Carrot2", "-")
+            // v19.4.98: 써니/개구리 콤마 쪽 연결 프로그램이 보내는 내부 요약(연결·카메라 값·계산된 제한속도)을 폰 로그에 남김.
+            // 이 로그는 기존대로 NAS로 올라가므로, 콤마를 직접 못 만져도 콤마 안 상황을 볼 수 있음. 5초에 한 줄. #문제시 원복
+            // 카메라가 앞에 있을 땐(거리>0) 1초에 한 줄로 촘촘히 남겨서 감속률을 계산할 수 있게 함.
+            json.optJSONObject("nda_dbg")?.let { dbg ->
+                val camAhead = (dbg.optJSONArray("cam")?.optInt(2, 0) ?: 0) > 0
+                NavLogger.dThrottled(this@UdpSenderService, "comma_dbg", if (camAhead) 1_000L else 5_000L, "[콤마내부] $dbg")
+            }
             // v: 재억 제보(2026-08-12) - "Cruise On인데 콤마 연결 중이라니 말이
             // 안 된다"는 정확한 지적. 원인: ip를 openpilot이 JSON 본문 안에 자기가
             // 적어넣은 "ip" 필드값으로 판단하고 있었는데, 이 필드가 아직 안 채워져서
