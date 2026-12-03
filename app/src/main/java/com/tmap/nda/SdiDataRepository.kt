@@ -17,8 +17,11 @@ object SdiDataRepository {
     // 상태에서 그냥 계속 과속 중일 때 울리는 일반 경고는 기존 8초 반복 그대로 유지. #문제시 원복
     @Volatile var cameraApproachWarned: Boolean = false
 
-    /** 지금 카메라/방지턱 등 안전이벤트에 근접 중인지(500m 이내) */
-    fun isNearCameraEvent(): Boolean = sdiType > 0 && sdiDistance in 1..500
+    /** 지금 카메라/방지턱 등 안전이벤트에 근접 중인지(1000m 이내) */
+    // 2026-12-03 제보 - "카나보다 과속알림이 늦다". 12/3 로그: 티맵은 카메라를 400~900m 앞에서 알려주는데
+    // 경고음 판단은 500m 안에 들어와야 시작해서(예: 11:25 97km/h, 592m에서 감지→4.5초 뒤 울림) 늦었음.
+    // 티맵이 알려주는 즉시(최대 1000m) 판단하도록 넓힘. 원복: 1000 → 500
+    fun isNearCameraEvent(): Boolean = sdiType > 0 && sdiDistance in 1..1000
 
     var roadLimitSpeed: Int = 80
 

@@ -845,6 +845,21 @@ class MapActivity : AppCompatActivity() {
         try { setupDestinationSearchUi() } catch (e: Throwable) { NavLogger.e(this, "[티맵SDK] 버튼 연결 실패: ${e.message}") }
         try { startUdpSenderService() } catch (e: Throwable) { NavLogger.e(this, "[티맵SDK] 통신 시작 실패: ${e.message}") }
         try { initKakaoSdkAndShowIdleMap() } catch (e: Throwable) { NavLogger.e(this, "[티맵SDK] 카카오 준비 실패: ${e.message}") }
+        scheduleTmapSdkRetry()
+    }
+
+    // 2026-12-03 제보 - 앱을 켠 직후 인터넷이 아직 안 잡혀 티맵 SDK 초기화(10006)가 실패하면, 나갔다 다시 들어가야 정상이 됐음.
+    // 12/3 로그: 4번 모두 앱 시작 직후, 5초 안팎에 인터넷이 잡힘. 이제 실패하면 4초 뒤 화면을 새로 만들어(=나갔다 다시 들어가기와 같음)
+    // 최대 5번 자동 재시도. 카카오 길안내 중이면 건드리지 않음. 성공하면 횟수 초기화. #문제시 원복: scheduleTmapSdkRetry() 호출 제거
+    private fun scheduleTmapSdkRetry() {
+        if (tmapSdkRetryCount >= 5) return
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            if (isFinishing || isDestroyed || tmapSdkReady) return@postDelayed
+            if (KakaoRouteDataRepository.isFresh()) return@postDelayed
+            tmapSdkRetryCount++
+            NavLogger.d(this, "[티맵SDK] 자동 재시도 $tmapSdkRetryCount/5 - 화면 새로 만듦")
+            recreate()
+        }, 4000L)
     }
 
     private fun initTmapSdk(appKey: String) {
@@ -855,6 +870,7 @@ class MapActivity : AppCompatActivity() {
         initialize(this, "", appKey, "", "", object : TmapUISDK.InitializeListener {
             override fun onSuccess() {
                 tmapSdkReady = true
+                tmapSdkRetryCount = 0
                 runOnUiThread {
                     // 회전(가로/세로 전환)으로 Activity가 destroy → recreate 되는 사이에
                     // 이전 Activity 인스턴스가 캡처한 이 콜백이 뒤늦게 실행되면서
@@ -4916,6 +4932,7 @@ class MapActivity : AppCompatActivity() {
     // 둬야 재생성을 넘어 값이 유지됨. #문제시 원복
     companion object {
         private var lastOrientationRecreateAtMs = 0L
+        @Volatile private var tmapSdkRetryCount = 0
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
