@@ -198,6 +198,12 @@ object NavLogger {
         d(context, message)
     }
 
+    /** [message]가 바뀔 때만 남기되, 매번 달라지는 값([extra], 예: 속도)은 비교에서 빼고 바뀐 줄 끝에만 붙임. */
+    fun dIfChanged(context: Context, key: String, message: String, extra: String) {
+        if (lastLoggedMessage.put(key, message) == message) return
+        d(context, "$message $extra")
+    }
+
     fun dIfChanged(key: String, message: String) {
         if (lastLoggedMessage.put(key, message) == message) return
         d(message)

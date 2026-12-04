@@ -852,14 +852,19 @@ class MapActivity : AppCompatActivity() {
     // 12/3 로그: 4번 모두 앱 시작 직후, 5초 안팎에 인터넷이 잡힘. 이제 실패하면 4초 뒤 화면을 새로 만들어(=나갔다 다시 들어가기와 같음)
     // 최대 5번 자동 재시도. 카카오 길안내 중이면 건드리지 않음. 성공하면 횟수 초기화. #문제시 원복: scheduleTmapSdkRetry() 호출 제거
     private fun scheduleTmapSdkRetry() {
-        if (tmapSdkRetryCount >= 5) return
+        // 2026-12-04 재억 지시: 처음 5번은 4초 간격, 그 뒤는 20초 간격, 첫 실패부터 총 2분까지만 재시도. #문제시 원복: 5번 제한으로
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (tmapSdkRetryCount == 0) tmapSdkRetryFirstAt = now
+        if (now - tmapSdkRetryFirstAt > 120_000L) return
+        val delayMs = if (tmapSdkRetryCount < 5) 4000L else 20_000L
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             if (isFinishing || isDestroyed || tmapSdkReady) return@postDelayed
             if (KakaoRouteDataRepository.isFresh()) return@postDelayed
+            if (android.os.SystemClock.elapsedRealtime() - tmapSdkRetryFirstAt > 120_000L) return@postDelayed
             tmapSdkRetryCount++
-            NavLogger.d(this, "[티맵SDK] 자동 재시도 $tmapSdkRetryCount/5 - 화면 새로 만듦")
+            NavLogger.d(this, "[티맵SDK] 자동 재시도 ${tmapSdkRetryCount}번째(첫 실패 후 ${(android.os.SystemClock.elapsedRealtime() - tmapSdkRetryFirstAt) / 1000}초) - 화면 새로 만듦")
             recreate()
-        }, 4000L)
+        }, delayMs)
     }
 
     private fun initTmapSdk(appKey: String) {
@@ -2390,7 +2395,9 @@ class MapActivity : AppCompatActivity() {
         // v: 재억 요청(2026-09-23) - "제한속도가 안 바뀐 게 진짜 그 도로가 그런 건지, 인식이
         // 멈춘 건지" 구분할 수 있게 도로 이름도 같이 남김. GPS 좌표는 매 틱마다 바뀌어서 로그가
         // 다시 커지지만, 도로 이름은 그 도로를 벗어나기 전까진 안 바뀌어서 로그양엔 영향 거의 없음. #문제시 원복
-        NavLogger.dIfChanged(this, "과속경고음진단", "[과속경고음진단] limit=$limit (limit*1.1=${limit * 1.1}) 이때속도=$speedKph 도로=${KakaoRouteDataRepository.roadName} 기준=$limitBasis 순간=$instantLimit 굳힘=$confirmedLimit")
+        // 2026-12-04 재억 지시: 이때속도는 매번 달라 "바뀔 때만"이 무력했음 - 속도는 빼고 비교하고, 바뀐 줄에만 속도를 붙임. #문제시 원복
+        val warnDiagCore = "limit=$limit (limit*1.1=${limit * 1.1}) 도로=${KakaoRouteDataRepository.roadName} 기준=$limitBasis 순간=$instantLimit 굳힘=$confirmedLimit"
+        NavLogger.dIfChanged(this, "과속경고음진단", "[과속경고음진단] $warnDiagCore", "이때속도=$speedKph")
         // v: 재억 제보(2026-08-22) - 카메라 접근 중엔 300~500m에서 한 번, 100m 이내에서
         // 또 한 번(8초 쿨다운마다 반복) 울리던 걸 "이 카메라 하나당 한 번"으로 제한.
         // 카메라가 없을 때(그냥 과속 중)는 기존처럼 8초마다 반복 경고. #문제시 원복
@@ -4933,6 +4940,7 @@ class MapActivity : AppCompatActivity() {
     companion object {
         private var lastOrientationRecreateAtMs = 0L
         @Volatile private var tmapSdkRetryCount = 0
+        @Volatile private var tmapSdkRetryFirstAt = 0L
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

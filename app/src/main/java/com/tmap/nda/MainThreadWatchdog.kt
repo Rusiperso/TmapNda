@@ -27,6 +27,9 @@ object MainThreadWatchdog {
 
     @Volatile private var started = false
     @Volatile private var visibleActivityCount = 0
+
+    /** 우리 앱 화면이 하나라도 눈에 보이는 중인지(GPS 간격 진단이 배터리를 쓰지 않도록 화면이 있을 때만 켜는 용도). */
+    fun isAppVisible(): Boolean = visibleActivityCount > 0
     private val handler = Handler(Looper.getMainLooper())
     private var lastTickAt = 0L
 

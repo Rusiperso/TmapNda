@@ -1679,9 +1679,10 @@ class KakaoNaviActivity : AppCompatActivity(), LocationListener {
                 // 진단 로그용으로만 남기고, 실제 동기화는 아래 250ms 루프가 담당함. #문제시 원복
                 logKakaoVolumeDiagnostics()
                 naviViewDiagnosticTick++
+                // 2026-12-04 재억 지시: 15초마다 찍던 진단 덤프는 로그 14%를 차지해 제거. #문제시 원복: 아래 주석 해제
                 if (naviViewDiagnosticTick >= 15) {
                     naviViewDiagnosticTick = 0
-                    logNaviViewDiagnostics("주기(15초)")
+                    // logNaviViewDiagnostics("주기(15초)")
                 }
                 hudPollHandler.postDelayed(this, 1000)
                 renderLaneSignalBar(this@KakaoNaviActivity, binding.llLaneSignalBar, binding.llLaneBoxes, binding.tvTrafficLightCountdown, "kakao")

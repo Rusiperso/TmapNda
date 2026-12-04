@@ -656,7 +656,9 @@ class UdpSenderService : Service() {
                 } catch (e: Exception) {
                     NavLogger.e(this@UdpSenderService, "[전체상태] 스냅샷 예외: ${e.message}")
                 }
-                delay(15000)
+                // 2026-12-04 재억 지시: 크루즈 꺼짐 + 카카오 안내 중 아님(주차·대기)이면 60초에 한 줄. #문제시 원복: delay(15000)으로
+                val idle = OpenpilotStateRepository.state.value?.active != true && !KakaoRouteDataRepository.isFresh()
+                delay(if (idle) 60000L else 15000L)
             }
         }
     }
@@ -761,6 +763,7 @@ class UdpSenderService : Service() {
             startCommaHttpNaviLoop()
             startMainConnectionWatchdog()
             startGpsWarmup()
+            GpsIntervalMonitor.start(this) // 2026-12-04 GPS 도착 간격 진단. #문제시 원복
             // v: 재억 제보(2026-08-28, 실기기 로그로 확인) - onCreate()에서 이 루프를 바로
             // 띄웠더니, isRunning이 아직 true로 안 바뀐 시점에 while(isActive &&
             // isRunning.get()) 첫 조건 검사가 걸려서 루프 자체가 시작하자마자 조용히
@@ -1407,7 +1410,8 @@ class UdpSenderService : Service() {
                             val speedMs = (OpenpilotStateRepository.freshVehicleSpeedMs() ?: 0.0).coerceIn(0.0, 45.0)
                             val compM = (speedMs * ageMs / 1000.0).toInt()
                             kakaoTbtDist = (kr.tbtDist - compM).coerceAtLeast(1)
-                            if (nowMs - lastTbtCompLogAt > 3000L && kr.tbtDist < 1500) {
+                            // 2026-12-04 재억 지시: 보정이 5m 이상 실제로 걸린(=값이 묵어 늦어질 뻔한) 순간만 남김. #문제시 원복: compM >= 5 조건 제거
+                            if (nowMs - lastTbtCompLogAt > 3000L && kr.tbtDist < 1500 && compM >= 5) {
                                 lastTbtCompLogAt = nowMs
                                 NavLogger.d(this@UdpSenderService, "[TBT보정] 카카오값=${kr.tbtDist}m ${ageMs}ms 묵음 차속=${(speedMs * 3.6).toInt()}km/h -> ${compM}m 빼서 ${kakaoTbtDist}m 전송")
                             }
@@ -1815,7 +1819,7 @@ class UdpSenderService : Service() {
             val group = ByteArray(16).also { it[0] = 0xff.toByte(); it[1] = 0x02; it[15] = 0x01 }   // ff02::1
             val addr = java.net.Inet6Address.getByAddress(null, group, nif)
             sock.send(DatagramPacket(buffer, buffer.size, addr, V6_SEND_PORT))
-            NavLogger.dThrottled(this, "v6_send", 30_000L, "[v6] 콤마로 v6 멀티캐스트 송신 중 (iface=${nif.name}, v4 수신 ${(System.currentTimeMillis() - lastV4OpPacketTime) / 1000}초째 없음)")
+            NavLogger.dThrottled(this, "v6_send", 600_000L, "[v6] 콤마로 v6 멀티캐스트 송신 중 (iface=${nif.name}, v4 수신 ${(System.currentTimeMillis() - lastV4OpPacketTime) / 1000}초째 없음)")
         } catch (e: Exception) {
             try { v6SendSocket?.close() } catch (_: Exception) {}
             v6SendSocket = null
@@ -2007,7 +2011,8 @@ class UdpSenderService : Service() {
                         // v4.16: 기존엔 타임아웃 시 완전히 조용해서 "NDA 브릿지가 죽었는지
                         // 살았는지"조차 로그로 알 수 없었음 - 30초 간격으로 생존 신호를 남김. #문제시 원복
                         val now = System.currentTimeMillis()
-                        if (now - lastNdaTimeoutLogTime > 30000) {
+                        // 2026-12-04 재억 지시: 처음 한 번 남기고 이후엔 10분 간격(같은 문장이 하루 1500줄). #문제시 원복: 30000 고정
+                        if (now - lastNdaTimeoutLogTime > (if (lastNdaTimeoutLogTime == 0L) 30000L else 600000L)) {
                             lastNdaTimeoutLogTime = now
                             NavLogger.e(this@UdpSenderService, "[NDA] openpilot 비콘 수신 안 됨(계속 대기 중) / 폰 현재 IP: ${getLocalIpAddressesSummary()}")
                         }
@@ -2443,6 +2448,7 @@ class UdpSenderService : Service() {
     override fun onDestroy() {
         OpenpilotStateRepository.markSending(false)
         stopGpsWarmup()
+        GpsIntervalMonitor.stop()
         // v: 오늘 실주행 로그로 확인됨 - 카카오 화면 전환 직후 UDP 수신이 갑자기 조용히
         // 멈추고 다시는 안 살아났는데, onDestroy()에 로그가 단 한 줄도 없어서 "서비스
         // 자체가 죽은 건지, 다른 이유인지"조차 알 방법이 없었음. 최우선으로 로그부터
