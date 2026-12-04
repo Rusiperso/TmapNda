@@ -30,6 +30,9 @@ class TmapDrLocationProvider : SDKLocationProvider() {
     // 길 따라가기: 활성화 시점의 현재 위치부터 앞쪽 경로선(위도,경도) 목록. null이면 직선 폴백. 재억 요청(2026-11-22). #문제시 원복: ahead 관련 코드 제거
     private var ahead: ArrayList<DoubleArray>? = null
     private val curve = DrCurve()
+    private val jumpGuard = GpsJumpGuard().also { g ->
+        g.log = { m -> try { NavLogger.dThrottled(context, "jumpguard", 2_000L, m) } catch (_: Throwable) {} }
+    }
     private var curveBearing = 0.0
     private var curveDeg = 0.0
     // v19.4.90 부드럽게 이어가기(재억 요청 2026-11-26). #문제시 원복: 이 블록의 변수·함수와 dr()/gpsListener의 관련 줄 제거
@@ -43,7 +46,9 @@ class TmapDrLocationProvider : SDKLocationProvider() {
     private var tunLastLogKey = ""
 
     private val gpsListener = object : LocationListener {
-        override fun onLocationChanged(l: Location) {
+        override fun onLocationChanged(raw: Location) {
+            // GPS 옆으로 튐 막기(2026-12-04). 추측 주행 중·터널 미리 넘겨받기 중에는 건드리지 않음. #문제시 원복: 이 두 줄을 'val l = raw'로
+            val l = if (active || preempting) raw else jumpGuard.filter(raw, SystemClock.elapsedRealtime())
             lastRealAt = SystemClock.elapsedRealtime()
             lastReal = Location(l)
             curve.record(l)
