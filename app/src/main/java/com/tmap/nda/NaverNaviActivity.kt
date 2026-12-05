@@ -890,6 +890,7 @@ class NaverNaviActivity : AppCompatActivity(), LocationListener {
         NaverNavigator.lastLocation?.let { naverMap.setLocation(snapped(it)) }
         naverMap.resumeFollow()
         NaverNavigator.begin(applicationContext, route, LonLat(destLon, destLat), destName, activeWaypoints.map { LonLat(it.lon, it.lat) })
+        NaverKakaoLaneAssist.start(applicationContext, destLat, destLon, destName)   // 뒤에서 카카오를 돌려 차선만 빌림
         guideOverlay.show()
         applyKakaoSdkVolume()
         // 운전자 쪽 앵커를 먼저 켜고, 위치·확대·기울기·여백을 한 번에 부드럽게 이동(전엔 순간이동 후 앵커가 늦게 켜져 두세 번 끊김)
@@ -1212,7 +1213,7 @@ class NaverNaviActivity : AppCompatActivity(), LocationListener {
                 // 진단 로그용으로만 남기고, 실제 동기화는 아래 250ms 루프가 담당함. #문제시 원복
                 logKakaoVolumeDiagnostics()
                 hudPollHandler.postDelayed(this, 1000)
-                renderLaneSignalBar(this@NaverNaviActivity, binding.llLaneSignalBar, binding.llLaneBoxes, binding.tvTrafficLightCountdown, "kakao")
+                renderLaneSignalBar(this@NaverNaviActivity, binding.llLaneSignalBar, binding.llLaneBoxes, binding.tvTrafficLightCountdown, "naver")
                 renderAlertBanners(this@NaverNaviActivity, binding.llAccidentAlert, binding.tvAccidentAlert, binding.llEmergencyAlert, binding.tvEmergencyAlert)
                 updateNavNotification()
             }
@@ -4085,6 +4086,7 @@ class NaverNaviActivity : AppCompatActivity(), LocationListener {
         ResumeGuidanceStore.clear(this)
         KakaoRouteDataRepository.reset()
         cancelNavNotification()
+        try { NaverKakaoLaneAssist.stop(this) } catch (_: Exception) {}
         try {
             NaverNavigator.stop()
         } catch (e: Exception) {
@@ -4303,7 +4305,7 @@ class NaverNaviActivity : AppCompatActivity(), LocationListener {
         // 오는 순간 최신 차선정보를 바로 그려주고, 이후 새 데이터가 들어올 때마다
         // 곧바로 반영되도록 "지금 활성화된 화면" 자리에 이 화면을 등록. #문제시 원복
         LaneSignalRepository.activeRenderer = {
-            renderLaneSignalBar(this@NaverNaviActivity, binding.llLaneSignalBar, binding.llLaneBoxes, binding.tvTrafficLightCountdown, "kakao")
+            renderLaneSignalBar(this@NaverNaviActivity, binding.llLaneSignalBar, binding.llLaneBoxes, binding.tvTrafficLightCountdown, "naver")
         }
         LaneSignalRepository.notifyChanged()
         AccidentAlertRepository.activeRenderer = {

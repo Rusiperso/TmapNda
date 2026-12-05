@@ -25,6 +25,9 @@ object LaneSignalRepository {
     @Volatile var source: String = ""       // "tmap" | "kakao" | ""(없음)
     @Volatile var lastUpdateTime: Long = 0
 
+    // 네이버 안내 중 뒤에서 도는 카카오(NaverKakaoLaneAssist)가 "지금 차선을 띄울 순간"이라고 판단했는지.
+    @Volatile var assistShow: Boolean = false
+
     // v: 재억 요청(2026-08-22) - "카카오 화면 뒤로 넘어가면(티맵 화면 일시정지) 차선정보 갱신도
     // 같이 멈췄다가, 카카오 안내를 끝내고 티맵 화면으로 돌아오는 순간에만 그 사이 멈춰있던
     // 마지막 값이 반짝 한 번 뜨고 사라짐"이 원인이었음(1초 주기 반복 루프가 화면이 활성화돼
@@ -134,22 +137,26 @@ fun renderLaneSignalBar(
     // v: 사용자 요청(2026-08-10) - 카카오 화면에서는 차선 안내 오버레이를 아예 안 띄우기로 함.
     // Tmap 화면에서만 켜고 끌 수 있게 남겨둠. #문제시 원복
     // 차선 안내 오버레이 기능은 없앴다(어느 화면에서도 그리지 않는다).
-    val overlayEnabled = false
+    // 네이버 화면만 예외: 뒤에서 도는 카카오가 "교차로 500m 전 + 좌/우회전·유턴·램프"라고 알릴 때만 띄운다.
+    val naverEvent = screenName == "naver"
+    val overlayEnabled = naverEvent
     if (!overlayEnabled) {
         LaneSignalRepository.resetIfStale()
         bar?.visibility = android.view.View.GONE
         return
     }
     LaneSignalRepository.resetIfStale(maxAgeMs = 120000L)
+    if (!LaneSignalRepository.isFresh(120000L)) LaneSignalRepository.assistShow = false
     if (bar == null || laneBoxContainer == null || countdownText == null) return
 
     // v: 재억 요청(2026-09-04) - 오버레이와 같은 기준으로 "띄울 시점"을 판단한다. 아직 한참
     // 남은 회전의 차로를 미리 띄우면 지금 도로와 상관없는 안내가 된다(시내 1km / 고속 2km).
     // #문제시 원복
-    val laneInRange = LaneSignalRepository.shouldShowFor(KakaoRouteDataRepository.tbtDist)
+    val laneInRange = if (naverEvent) LaneSignalRepository.assistShow
+        else LaneSignalRepository.shouldShowFor(KakaoRouteDataRepository.tbtDist)
     val kakaoLane = if (laneInRange) LaneSignalRepository.kakaoLane else null
-    val hasLanes = laneInRange && (kakaoLane != null || LaneSignalRepository.lanes.isNotEmpty())
-    val hasCountdown = LaneSignalRepository.trafficLightRemainSec >= 0
+    val hasLanes = laneInRange && (kakaoLane != null || (!naverEvent && LaneSignalRepository.lanes.isNotEmpty()))
+    val hasCountdown = !naverEvent && LaneSignalRepository.trafficLightRemainSec >= 0
 
     if (!hasLanes && !hasCountdown) {
         bar.visibility = android.view.View.GONE

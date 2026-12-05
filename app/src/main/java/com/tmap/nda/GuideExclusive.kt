@@ -31,6 +31,7 @@ object GuideExclusive {
 
     /** 카카오 안내가 선택/시작될 때: 네이버 안내를 멈춘다. */
     fun stopNaver(ctx: Context) {
+        try { NaverKakaoLaneAssist.stop(ctx) } catch (_: Exception) {}   // 네이버용 차선 보조 카카오도 같이 멈춤
         if (!NaverNavigator.isRunning) return
         NavLogger.d(ctx, "[안내배타] 카카오 선택 - 네이버 안내 정지")
         try {
