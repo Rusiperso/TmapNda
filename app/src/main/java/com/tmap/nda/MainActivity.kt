@@ -182,6 +182,29 @@ class MainActivity : AppCompatActivity() {
                     "모델=${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"
             )
         } catch (_: Exception) { }
+        // 미러링 앱(캐롯 캐스트 등)에서 화면이 잘리는 원인 확인용 진단 로그. #문제시 원복
+        try {
+            val dm = resources.displayMetrics
+            val cfg = resources.configuration
+            NavLogger.d(
+                applicationContext,
+                "[화면크기] 시작 화면=${dm.widthPixels}x${dm.heightPixels} dpi=${dm.densityDpi} " +
+                    "창dp=${cfg.screenWidthDp}x${cfg.screenHeightDp} displayId=${display?.displayId}"
+            )
+            var lastW = 0
+            var lastH = 0
+            window.decorView.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                if (v.width != lastW || v.height != lastH) {
+                    lastW = v.width; lastH = v.height
+                    val m = resources.displayMetrics
+                    NavLogger.d(
+                        applicationContext,
+                        "[화면크기] 실제 뷰=${v.width}x${v.height} 화면=${m.widthPixels}x${m.heightPixels} " +
+                            "창dp=${resources.configuration.screenWidthDp}x${resources.configuration.screenHeightDp}"
+                    )
+                }
+            }
+        } catch (_: Exception) { }
         TmapSearchKey.ensure(applicationContext)
         NavLogger.deleteLogsOlderThan3Days(applicationContext)
         // v: 재억 요청(2026-09-15) - 실사용자가 몇 명인지 대략이라도 알 수 있게, 하루 한 번
