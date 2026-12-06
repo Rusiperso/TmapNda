@@ -33,6 +33,7 @@ class TmapDrLocationProvider : SDKLocationProvider() {
     private val jumpGuard = GpsJumpGuard().also { g ->
         g.log = { m -> try { NavLogger.dThrottled(context, "jumpguard", 2_000L, m) } catch (_: Throwable) {} }
     }
+    private val speedSmoother = SpeedSmoother()
     private var curveBearing = 0.0
     private var curveDeg = 0.0
     // v19.4.90 부드럽게 이어가기(재억 요청 2026-11-26). #문제시 원복: 이 블록의 변수·함수와 dr()/gpsListener의 관련 줄 제거
@@ -61,7 +62,10 @@ class TmapDrLocationProvider : SDKLocationProvider() {
                 NavLogger.d(context, "[티맵추측주행] GPS 복귀 - 실제 위치로 서서히 합침")
             }
             FrameJankMonitor.noteLocation()
-            listener?.onLocationChanged(applyBlend(l))
+            // 2026-12-06 속도 흔들림 다듬기(3km/h 미만 0, 1초 평균) - 티맵 화면 속도용. #문제시 원복: 아래 두 줄을 listener?.onLocationChanged(applyBlend(l))로
+            val out = applyBlend(l)
+            if (out.hasSpeed()) out.speed = speedSmoother.filter(out.speed, SystemClock.elapsedRealtime())
+            listener?.onLocationChanged(out)
         }
         @Deprecated("old api") override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
         override fun onProviderEnabled(p: String) {}

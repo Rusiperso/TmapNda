@@ -2336,6 +2336,7 @@ class MapActivity : AppCompatActivity() {
     private var lastGpsFixAtForStatus = 0L
     private val speedTickHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var lastSpeedApplyAtMs = 0L
+    private val gpsSpeedSmoother = SpeedSmoother()
     private var lastInstantLimitForWarn = 0
     private var instantLimitStableSince = 0L
 
@@ -4467,9 +4468,10 @@ class MapActivity : AppCompatActivity() {
                         lastKnownBearing = location.bearing
                     }
                     // 2026-11-16 재억 요청 - 속도는 콤마(차량) 값을 우선, 3초 넘게 회신 없으면 GPS 속도 사용. #문제시 원복: 아래 두 줄을 예전 GPS 계산으로
-                    val gpsKph = (location.speed * 3.6).toInt()
+                    // 2026-12-06 GPS 속도 흔들림 다듬기(3km/h 미만 0, 1초 평균). #문제시 원복: 아래 gpsKph를 (location.speed * 3.6).toInt()로, 조건을 > 0으로
+                    val gpsKph = (gpsSpeedSmoother.filter(location.speed, android.os.SystemClock.elapsedRealtime()) * 3.6f).toInt()
                     val speedKph = OpenpilotStateRepository.freshVehicleSpeedMs()?.let { Math.round(it * 3.6).toInt() } ?: gpsKph
-                    if (speedKph > 0) {
+                    if (speedKph >= 0) {
                         runOnUiThread {
                             binding.tvCurrentSpeed?.text = speedKph.toString()
                         }
