@@ -1148,6 +1148,13 @@ class UdpSenderService : Service() {
                     // 값을 openpilot에 보내던 버그. 8초 이상 새로 유효한 값(30 이상)이
                     // 안 들어오면 0으로 리셋 - 방지턱/카메라 감속(별개 로직, SdiDataRepository
                     // 기반)에는 영향 없음. #문제시 원복
+                    // 2026-12-08 재억 지적: 터널·지하차도에서 GPS가 끊겨 추측주행 중인데 도로 정보가 안 들어온다고
+                    // 제한속도가 0(정보 없음)으로 지워져 콤마가 급감속(12/8 18:07 로그). 추측주행 중·복귀 직후 10초는
+                    // 직전 제한속도를 유지(시각을 계속 갱신). #문제시 원복: 이 if 블록 제거
+                    if (GpsLossState.holdLimit()) {
+                        if (roadLimitSpeed > 0) lastRoadLimitUpdateTime = System.currentTimeMillis()
+                        if (generalRoadLimitSpeed > 0) lastGeneralRoadLimitUpdateTime = System.currentTimeMillis()
+                    }
                     if (roadLimitSpeed > 0 && System.currentTimeMillis() - lastRoadLimitUpdateTime > 8000) {
                         roadLimitSpeed = 0
                     }

@@ -5521,7 +5521,7 @@ class KakaoNaviActivity : AppCompatActivity(), LocationListener {
         val now = System.currentTimeMillis()
         val real = kDrLastRealLoc ?: return
         val gap = now - kDrLastRealFixAt
-        if (gap < 1_600L || gap > 15 * 60_000L || kakaoGuidanceDelegate?.isGuiding != true) { kDrActive = false; kDrAhead = null; return }
+        if (gap < 1_600L || gap > 15 * 60_000L || kakaoGuidanceDelegate?.isGuiding != true) { kDrActive = false; GpsLossState.kakaoDr = false; kDrAhead = null; return }
         val speed = (OpenpilotStateRepository.freshVehicleSpeedMs()?.toFloat() ?: real.speed).coerceAtMost(45f)
         val bearing = (if (real.hasBearing()) real.bearing else lastKnownBearing) ?: return
         val gpsManager = KNSDK.sharedGpsManager() ?: return
@@ -5532,6 +5532,7 @@ class KakaoNaviActivity : AppCompatActivity(), LocationListener {
         if (!kDrActive) {
             if (speed < 3f) return
             kDrActive = true
+            GpsLossState.kakaoDr = true
             kDrStartAt = now
             kDrLastAt = now
             kDrCur = Location(real)
@@ -5659,6 +5660,7 @@ class KakaoNaviActivity : AppCompatActivity(), LocationListener {
                 kDrCurve.record(location)
                 if (kDrActive) {
                     kDrActive = false
+                    GpsLossState.kakaoDr = false
                     NavLogger.d(this, "[추측주행] GPS 복귀 - 추측 ${(System.currentTimeMillis() - kDrStartAt) / 1000}초 종료")
                 }
                 NavLogger.trace(

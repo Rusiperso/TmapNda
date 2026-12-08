@@ -74,7 +74,7 @@ class TmapDrLocationProvider : SDKLocationProvider() {
 
     private val tick = object : Runnable {
         override fun run() {
-            try { dr() } catch (e: Exception) { try { NavLogger.e(context, "[티맵추측주행] 예외: ${e.message}") } catch (_: Throwable) {} }
+            try { dr(); GpsLossState.tmapDr = active || preempting } catch (e: Exception) { try { NavLogger.e(context, "[티맵추측주행] 예외: ${e.message}") } catch (_: Throwable) {} }
             if (started) main.postDelayed(this, TICK_MS)
         }
     }
@@ -359,6 +359,7 @@ class TmapDrLocationProvider : SDKLocationProvider() {
         started = false
         active = false
         preempting = false
+        GpsLossState.tmapDr = false
         blendStartAt = 0L
         catchUp = 0.0
         ahead = null
