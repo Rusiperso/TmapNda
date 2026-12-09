@@ -23,9 +23,9 @@ android {
         applicationId = "com.tmap.nda"
         minSdk = 26
         targetSdk = 36
-        versionCode = 620
-        versionName = "1.0.03"   // 겉으로 보이는 번호(APK 정보). 내부 번호는 아래 INTERNAL_VERSION
-        buildConfigField("String", "INTERNAL_VERSION", "\"20.0.03\"")   // 내부 번호 = 겉 번호 + 19(1.0.03 -> 20.0.03). 업데이트 비교·로그·깃허브 태그용, 릴리즈마다 겉 번호와 같이 올림
+        versionCode = 621
+        versionName = "1.0.04"   // 겉으로 보이는 번호(APK 정보). 내부 번호는 아래 INTERNAL_VERSION
+        buildConfigField("String", "INTERNAL_VERSION", "\"20.0.04\"")   // 내부 번호 = 겉 번호 + 19(1.0.04 -> 20.0.04). 업데이트 비교·로그·깃허브 태그용, 릴리즈마다 겉 번호와 같이 올림
 
         // v: 재억 요청(2026-09-22) - 디스코드 웹훅 주소가 코드에 그대로 박혀 공개 저장소에
         // 커밋되면 스팸봇이 깃허브를 긁어서 찾아내 도배 → 디스코드가 웹훅을 자동 삭제하는

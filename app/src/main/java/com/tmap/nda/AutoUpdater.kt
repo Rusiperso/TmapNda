@@ -121,6 +121,11 @@ object AutoUpdater {
 
     fun checkForUpdates(context: Context, isManual: Boolean = false) {
         NavLogger.d(context, "[업데이트확인] checkForUpdates() 진입 isManual=$isManual")
+        // 2026-12-09 재억 요청: "수동 업데이트만" 옵션을 켜면 자동 확인·알림은 건너뛰고, 메뉴에서 직접 눌렀을 때만 확인함. #문제시 원복
+        if (!isManual && context.getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE).getBoolean("manual_update_only", false)) {
+            NavLogger.dIfChanged(context, "수동업데이트만", "[업데이트확인] 수동 업데이트만 켜져 있어 자동 확인 건너뜀")
+            return
+        }
         if (showPendingTestIfAny(context)) return
         CoroutineScope(Dispatchers.IO).launch {
             NavLogger.d(context, "[업데이트확인] 코루틴 시작됨")

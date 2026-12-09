@@ -744,6 +744,12 @@ object PanelDragHelper {
             setTextColor(android.graphics.Color.WHITE)
             setPadding(40, 0, 40, 32)
         }
+        val manualUpdateOnlyCheckBox = android.widget.Switch(context).apply {
+            text = "수동 업데이트만 (메뉴에서 직접 눌러야 확인)"
+            isChecked = pref.getBoolean("manual_update_only", false)
+            setTextColor(android.graphics.Color.WHITE)
+            setPadding(40, 0, 40, 32)
+        }
         val mapCenterModeCheckBox = android.widget.Switch(context).apply {
             text = "내 차 위치 정중앙 (끄면 운전자 쪽)"
             isChecked = pref.getBoolean("map_center_exact", false)
@@ -1030,6 +1036,7 @@ object PanelDragHelper {
             distanceFormatKmCheckBox,       // 1000m 이상일 때 km 단위로 거리 표시
             showMiniPlayerCheckBox,          // 미니 플레이어 표시
             showToggleTopPanelButtonCheckBox, // 상단바 표시/숨김 플로팅 버튼 보이기
+            mapCenterModeCheckBox,            // 내 차 위치 정중앙(끄면 운전자 쪽)
             blackScreenOnUsbConnectCheckBox   // 차량 연결시 폰 화면 블랙 처리
         )
         val tmapItems = listOfNotNull<View>(
@@ -1041,7 +1048,6 @@ object PanelDragHelper {
             showWaypointButtonCheckBox,      // 경유지 버튼 표시
             showCategoryButtonCheckBox,      // 카테고리 버튼 표시
             showFavoritesButtonCheckBox,     // 즐겨찾기 버튼 표시
-            mapCenterModeCheckBox,           // 내 차 위치 정중앙
             showCancelWaypointButtonCheckBox, // 경유지 취소 버튼 표시
             detachMenuButtonCheckBox,        // 메뉴버튼 분리
             lockQuickIconsCheckBox,          // 아이콘 위치 잠금
@@ -1063,6 +1069,7 @@ object PanelDragHelper {
             }
         }
         etcItems.add(favFolderModeSwitch)
+        etcItems.add(manualUpdateOnlyCheckBox)   // 수동 업데이트만
         etcItems.add(favoriteCountRow)
         etcItems.add(volumeSectionTitle)
         etcItems.add(volumeHintText)
@@ -1478,6 +1485,7 @@ object PanelDragHelper {
                     .putBoolean("show_category_button", showCategoryButtonCheckBox.isChecked)
                     .putBoolean("show_favorites_button", showFavoritesButtonCheckBox.isChecked)
                     .putBoolean("map_center_exact", mapCenterModeCheckBox.isChecked)
+                    .putBoolean("manual_update_only", manualUpdateOnlyCheckBox.isChecked)
                     .putBoolean(MenuButtonDetach.PREF_KEY, detachMenuButtonCheckBox.isChecked)
                     .putBoolean(QuickIconGrid.LOCK_PREF_KEY, lockQuickIconsCheckBox.isChecked)
                     .putBoolean(PopupCard.LOCK_PREF_KEY, lockPopupsCheckBox.isChecked)
