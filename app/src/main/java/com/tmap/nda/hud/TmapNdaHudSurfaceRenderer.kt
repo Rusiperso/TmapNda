@@ -33,7 +33,7 @@ internal class TmapNdaHudSurfaceRenderer(
     private var surface: Surface? = null
     private var visibleArea: Rect? = null
     private var route: KakaoRouteSnapshot? = null
-    private var statusText: String = "휴대폰 TmapNda 길안내 대기 중"
+    private var statusText: String = "휴대폰 RusiWay 길안내 대기 중"
 
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
@@ -142,7 +142,7 @@ internal class TmapNdaHudSurfaceRenderer(
         textPaint.color = if (carContext.isDarkMode) Color.WHITE else Color.rgb(35, 39, 46)
         textPaint.textSize = (area.height() * 0.055f).coerceIn(24f, 52f)
         val displayText = if (value != null && value.isActive) {
-            value.roadName.ifBlank { value.tbtMainText.ifBlank { "TmapNda 길안내 연동 중" } }
+            value.roadName.ifBlank { value.tbtMainText.ifBlank { "RusiWay 길안내 연동 중" } }
         } else {
             status
         }

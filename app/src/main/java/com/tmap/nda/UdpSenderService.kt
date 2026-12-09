@@ -52,6 +52,8 @@ class UdpSenderService : Service() {
 
     private val CHANNEL_ID = "TmapNdaChannel"
     private val UDP_PORT = 7706
+    private val OPKR_UDP_PORT = 17706   // OPKR 가지 수신 포트(폰→콤마)
+    private val OPKR_RECV_PORT = 17705  // OPKR 가지 송신 포트(콤마→폰)
     private var targetIp = "255.255.255.255"
 
     // v9.3: 정지 시 남은시간 0 되는 문제 우회용 - 직전 유효 남은시간(초)과 그 시각. #문제시 원복
@@ -678,7 +680,7 @@ class UdpSenderService : Service() {
         val opState = OpenpilotStateRepository.state.value
         val ndaGps = OpenpilotStateRepository.ndaGpsState.value
         val versionName = try {
-            packageManager.getPackageInfo(packageName, 0).versionName
+            BuildConfig.INTERNAL_VERSION
         } catch (e: Exception) { "?" }
         val volumePercent = try { VolumeHelper.guideVolumePercent(ctx) } catch (e: Exception) { -1 }
         val am = getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
@@ -734,7 +736,7 @@ class UdpSenderService : Service() {
                 createUdpSendSocket()
                 if (ndaSendSocket != null) createNdaSendSocket()
                 refreshRequested = true
-                receiveSocket?.close()
+                receiveSocket?.close(); opkrReceiveSocket?.close()
                 lastPacketReceivedTime = 0L
             } catch (e: Exception) {
                 NavLogger.e(this@UdpSenderService, "[새로고침] 실패: ${e.message}")
@@ -1628,7 +1630,35 @@ class UdpSenderService : Service() {
         }
     }
 
+    // OPKR 가지용 추가 수신(UDP 17705). 기존 7705 수신은 그대로 두고 같은 처리 함수로 넘김.
+    private var opkrReceiveSocket: DatagramSocket? = null
+    private fun startOpkrReceivingLoop() {
+        serviceScope.launch(Dispatchers.IO) {
+            try {
+                val s = DatagramSocket(null)
+                s.reuseAddress = true
+                bindToWifiIfAvailable(s, "OPKR 수신용(17705)")
+                s.bind(java.net.InetSocketAddress("0.0.0.0", OPKR_RECV_PORT))
+                s.soTimeout = 5000
+                opkrReceiveSocket = s
+                val buf = ByteArray(4096)
+                while (isActive && isRunning.get()) {
+                    val p = DatagramPacket(buf, buf.size)
+                    try { s.receive(p) } catch (e: java.net.SocketTimeoutException) { continue } catch (e: java.io.IOException) {
+                        if (!isActive || !isRunning.get()) break
+                        delay(2000); continue
+                    }
+                    lastV4OpPacketTime = System.currentTimeMillis()
+                    handleOpPacket(String(p.data, 0, p.length, Charsets.UTF_8), p.address?.hostAddress)
+                }
+            } catch (e: Exception) {
+                NavLogger.e(this@UdpSenderService, "OPKR UDP 17705 수신 소켓 실패: ${e.message}")
+            }
+        }
+    }
+
     private fun startReceivingLoop() {
+        startOpkrReceivingLoop()
         serviceScope.launch(Dispatchers.IO) {
             try {
                 // 재억 요청(2026-11-09): 콤마 연결 상태를 눌러 새로고침할 때 수신 소켓도 다시 열 수 있게 함수로 뺌. #문제시 원복
@@ -1902,6 +1932,8 @@ class UdpSenderService : Service() {
                 try {
                     udpSocket?.send(DatagramPacket(buffer, buffer.size, address, UDP_PORT))
                     anySucceeded = true
+                    // OPKR 가지는 UDP 17706으로 받음(2026-12-09). 같은 내용을 한 번 더 보냄, 실패해도 무시.
+                    try { udpSocket?.send(DatagramPacket(buffer, buffer.size, address, OPKR_UDP_PORT)) } catch (_: Exception) {}
                 } catch (e: Exception) {
                     lastError = e
                 }
@@ -2519,7 +2551,7 @@ class UdpSenderService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "TmapNda UDP Sender",
+                "RusiWay UDP Sender",
                 NotificationManager.IMPORTANCE_LOW
             )
             val manager = getSystemService(NotificationManager::class.java)
@@ -2528,7 +2560,7 @@ class UdpSenderService : Service() {
     }
 
     private fun createNotification() = NotificationCompat.Builder(this, CHANNEL_ID)
-        .setContentTitle("TmapNda 실행 중")
+        .setContentTitle("RusiWay 실행 중")
         .setContentText("MD 가이드 기반 안전운행 정보 UDP 송신 중...")
         .setSmallIcon(R.mipmap.ic_launcher)
         .build()

@@ -106,7 +106,7 @@ class BlackScreenOverlayService : Service() {
     private fun showNotification() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                CHANNEL_ID, "TmapNda 화면 블랙 처리", NotificationManager.IMPORTANCE_LOW
+                CHANNEL_ID, "RusiWay 화면 블랙 처리", NotificationManager.IMPORTANCE_LOW
             )
             getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }

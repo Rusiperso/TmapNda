@@ -1201,7 +1201,7 @@ class VoiceAssistant(private val activity: Activity, private val host: Host) {
             activity.getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE).edit().putBoolean("background_overlay_enabled", on).apply()
             if (on && !NavOverlayManager.hasPermission(activity)) {
                 NavOverlayManager.requestPermission(activity)
-                speakReply("다른 앱 위에 표시를 켰어요. 권한 화면에서 TmapNda를 허용해 주세요")
+                speakReply("다른 앱 위에 표시를 켰어요. 권한 화면에서 RusiWay를 허용해 주세요")
             } else speakReply("다른 앱 위에 표시를 ${if (on) "켰어요" else "껐어요"}")
             return true
         }

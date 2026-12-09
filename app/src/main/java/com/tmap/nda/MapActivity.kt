@@ -4592,7 +4592,7 @@ class MapActivity : AppCompatActivity() {
 
             // 앱 버전 표시 (tvAppVersion은 레이아웃에 있는 경우만)
             try {
-                val vn = packageManager.getPackageInfo(packageName, 0).versionName
+                val vn = BuildConfig.INTERNAL_VERSION
                 binding.tvAppVersion?.text = "v$vn"
             } catch (_: Exception) {}
         }
@@ -4747,7 +4747,8 @@ class MapActivity : AppCompatActivity() {
     // 재억 요청(2026-10-25): 티맵 지도도 네이버·카카오처럼 내 차를 화면 가운데가 아니라 운전자 쪽(왼쪽)에 놓음.
     // 티맵 지도 엔진(MapEngine)의 화면 중심점(setScreenCenter)을 가로만 옮김(세로는 SDK가 정한 그대로). SDK가 중심점을 되돌리면 매 프레임 다시 맞춤.
     // 가로 화면·분할화면 아님일 때만 적용. #문제시 원복(이 블록과 onResume/onPause 호출부만 지우면 됨)
-    private val TMAP_DRIVER_SIDE_X = 0.40f
+    private val TMAP_DRIVER_SIDE_X: Float
+        get() = if (getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE).getBoolean("map_center_exact", false)) 0.5f else 0.40f
     private var tmapScreenCenterGet: java.lang.reflect.Method? = null
     private var tmapScreenCenterSet: java.lang.reflect.Method? = null
     private val tmapDriverFrame = object : android.view.Choreographer.FrameCallback {

@@ -744,6 +744,12 @@ object PanelDragHelper {
             setTextColor(android.graphics.Color.WHITE)
             setPadding(40, 0, 40, 32)
         }
+        val mapCenterModeCheckBox = android.widget.Switch(context).apply {
+            text = "내 차 위치 정중앙 (끄면 운전자 쪽)"
+            isChecked = pref.getBoolean("map_center_exact", false)
+            setTextColor(android.graphics.Color.WHITE)
+            setPadding(40, 0, 40, 32)
+        }
         // v: 신규기능(경유지 취소 버튼) - 재억 요청으로 켜고끄기 옵션 추가. 꺼두면 경유지가
         // 있어도 취소 버튼 자체가 안 뜸. #문제시 원복
         val showCancelWaypointButtonCheckBox = android.widget.Switch(context).apply {
@@ -1035,6 +1041,7 @@ object PanelDragHelper {
             showWaypointButtonCheckBox,      // 경유지 버튼 표시
             showCategoryButtonCheckBox,      // 카테고리 버튼 표시
             showFavoritesButtonCheckBox,     // 즐겨찾기 버튼 표시
+            mapCenterModeCheckBox,           // 내 차 위치 정중앙
             showCancelWaypointButtonCheckBox, // 경유지 취소 버튼 표시
             detachMenuButtonCheckBox,        // 메뉴버튼 분리
             lockQuickIconsCheckBox,          // 아이콘 위치 잠금
@@ -1470,6 +1477,7 @@ object PanelDragHelper {
                     .putBoolean("show_waypoint_button", showWaypointButtonCheckBox.isChecked)
                     .putBoolean("show_category_button", showCategoryButtonCheckBox.isChecked)
                     .putBoolean("show_favorites_button", showFavoritesButtonCheckBox.isChecked)
+                    .putBoolean("map_center_exact", mapCenterModeCheckBox.isChecked)
                     .putBoolean(MenuButtonDetach.PREF_KEY, detachMenuButtonCheckBox.isChecked)
                     .putBoolean(QuickIconGrid.LOCK_PREF_KEY, lockQuickIconsCheckBox.isChecked)
                     .putBoolean(PopupCard.LOCK_PREF_KEY, lockPopupsCheckBox.isChecked)
@@ -1529,7 +1537,7 @@ object PanelDragHelper {
             if (checked && !com.tmap.nda.miniplayer.MiniPlayerManager.hasNotificationAccess(context)) {
                 android.app.AlertDialog.Builder(context, R.style.RoundedDialogTheme)
                     .setTitle("알림 접근 권한 필요")
-                    .setMessage("미니 플레이어가 지금 재생 중인 음악 정보를 읽으려면 '알림 접근' 권한이 필요합니다. 설정 화면에서 TmapNda를 찾아 허용해 주세요.")
+                    .setMessage("미니 플레이어가 지금 재생 중인 음악 정보를 읽으려면 '알림 접근' 권한이 필요합니다. 설정 화면에서 RusiWay를 찾아 허용해 주세요.")
                     .setPositiveButton("설정으로 이동") { _, _ ->
                         com.tmap.nda.miniplayer.MiniPlayerManager.openNotificationAccessSettings(context)
                     }

@@ -129,7 +129,7 @@ class MainActivity : AppCompatActivity() {
             .setMessage(
                 "'주변 기기' 권한이 꺼져 있어서 나브디에 연결을 시도조차 못 하고 있습니다.\n" +
                     "(모자란 권한: ${missingBluetoothPermissions.joinToString { it.substringAfterLast('.') }})\n\n" +
-                    "설정 > 앱 > TmapNda > 권한 > 주변 기기에서 허용해 주세요."
+                    "설정 > 앱 > RusiWay > 권한 > 주변 기기에서 허용해 주세요."
             )
             .setPositiveButton("설정 열기") { _, _ ->
                 try {
@@ -339,7 +339,7 @@ class MainActivity : AppCompatActivity() {
         binding.cbBackgroundOverlay.isChecked = savedReqOverlay
         binding.cbBackgroundOverlay.setOnCheckedChangeListener { _, isChecked ->
             if (isChecked && !NavOverlayManager.hasPermission(this)) {
-                Toast.makeText(this, "다음 화면에서 TmapNda 항목을 켜주세요", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "다음 화면에서 RusiWay 항목을 켜주세요", Toast.LENGTH_LONG).show()
                 NavOverlayManager.requestPermission(this)
             }
             sharedPref.edit().putBoolean("background_overlay_enabled", isChecked).apply()
@@ -452,7 +452,7 @@ class MainActivity : AppCompatActivity() {
                 if (deniedBefore) {
                     // v4.18: 한 번 거부된 적 있으면 같은 다이얼로그를 또 띄워봐야 이 기기에서는
                     // 어차피 즉시 재거부될 뿐이라(영상으로 확인함) - 설정 앱으로 바로 안내. #문제시 원복
-                    Toast.makeText(this, "설정 > 앱 > TmapNda > 권한 > 위치에서 '항상 허용'으로 바꿔주세요.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "설정 > 앱 > RusiWay > 권한 > 위치에서 '항상 허용'으로 바꿔주세요.", Toast.LENGTH_LONG).show()
                     try {
                         val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                         intent.data = android.net.Uri.fromParts("package", packageName, null)

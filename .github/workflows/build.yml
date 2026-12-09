@@ -57,7 +57,7 @@ jobs:
       - name: Rename APK
         run: |
           VERSION=$(grep 'versionName' app/build.gradle.kts | grep -oP '"\K[^"]*')
-          mv app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/TmapNda-v${VERSION}.apk
+          mv app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/RusiWay-v${VERSION}.apk
 
       - name: Use RELEASE_NOTES.md as-is
         run: cat RELEASE_NOTES.md
@@ -75,7 +75,7 @@ jobs:
       - name: Upload Release
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/debug/TmapNda-*.apk
+          files: app/build/outputs/apk/debug/RusiWay-*.apk
           body_path: THIS_VERSION_RELEASE_NOTES.md
           generate_release_notes: false
         env:
@@ -90,7 +90,7 @@ jobs:
           fi
           VERSION=$(grep 'versionName' app/build.gradle.kts | grep -oP '"\K[^"]*')
           NOTES=$(head -c 1500 THIS_VERSION_RELEASE_NOTES.md)
-          MESSAGE=$(printf '🚀 **TmapNda v%s** 업데이트\n\n%s' "$VERSION" "$NOTES")
+          MESSAGE=$(printf '🚀 **RusiWay v%s** 업데이트\n\n%s' "$VERSION" "$NOTES")
           jq -n --arg content "$MESSAGE" '{content: $content}' | \
             curl -sS -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK"
         env:

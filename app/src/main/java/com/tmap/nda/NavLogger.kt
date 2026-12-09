@@ -50,7 +50,7 @@ object NavLogger {
     // 반영하도록 함. #문제시 원복
     private fun versionTag(context: Context): String {
         return try {
-            "v" + (context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?")
+            "v" + (BuildConfig.INTERNAL_VERSION)
         } catch (e: Exception) {
             "v?"
         }
@@ -283,7 +283,7 @@ object NavLogger {
         // 자체 버전 문자열(Carrot2 필드, 화면에 "통신중" 옆에 표시되는 그 값)이 가장
         // 가까운 대체 정보라 그걸로 자동 채움 - 연결 안 돼있으면 빈 채로 남음. #문제시 원복
         val appVersion = try {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
+            BuildConfig.INTERNAL_VERSION
         } catch (e: Exception) { "" }
         val opBranchGuess = OpenpilotStateRepository.state.value?.carrot2?.takeIf { it.isNotBlank() && it != "-" } ?: ""
 
@@ -294,7 +294,7 @@ object NavLogger {
         val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
             type = "message/rfc822"
             putExtra(Intent.EXTRA_EMAIL, recipients)
-            putExtra(Intent.EXTRA_SUBJECT, "TmapNda 로그 (${files.size}개 파일)")
+            putExtra(Intent.EXTRA_SUBJECT, "RusiWay 로그 (${files.size}개 파일)")
             putExtra(
             Intent.EXTRA_TEXT,
             """

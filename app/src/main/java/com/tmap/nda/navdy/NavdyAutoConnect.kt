@@ -55,7 +55,7 @@ object NavdyAutoConnect {
                     val now = System.currentTimeMillis()
                     if (now - lastPermissionLogTime > 5 * 60 * 1000L) {
                         lastPermissionLogTime = now
-                        NavLogger.d(context, "[Navdy] 권한 없음(${missing.joinToString()}) - 자동연결 건너뜀 (설정 > 앱 > TmapNda > 권한 > 주변 기기에서 허용 필요)")
+                        NavLogger.d(context, "[Navdy] 권한 없음(${missing.joinToString()}) - 자동연결 건너뜀 (설정 > 앱 > RusiWay > 권한 > 주변 기기에서 허용 필요)")
                     }
                     return
                 }

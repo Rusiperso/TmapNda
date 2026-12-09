@@ -68,7 +68,7 @@ class TmapNdaCarAppService : CarAppService() {
     override fun onCreateSession(sessionInfo: SessionInfo): Session {
         everConnected = true
         val isCluster = sessionInfo.displayType == SessionInfo.DISPLAY_TYPE_CLUSTER
-        Log.i(TAG, "Android Auto가 TmapNda 차량용 세션을 생성함: displayType=${sessionInfo.displayType} (cluster=$isCluster)")
+        Log.i(TAG, "Android Auto가 RusiWay 차량용 세션을 생성함: displayType=${sessionInfo.displayType} (cluster=$isCluster)")
         NavLogger.d(
             this,
             "[TmapNdaHud] Android Auto가 세션을 생성함: displayType=${sessionInfo.displayType} (cluster=$isCluster)"
@@ -101,7 +101,7 @@ class TmapNdaCarAppService : CarAppService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 HUD_CHANNEL_ID,
-                "TmapNda 차량 연동",
+                "RusiWay 차량 연동",
                 NotificationManager.IMPORTANCE_LOW
             )
             getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
@@ -109,7 +109,7 @@ class TmapNdaCarAppService : CarAppService() {
     }
 
     private fun buildHudNotification() = NotificationCompat.Builder(this, HUD_CHANNEL_ID)
-        .setContentTitle("TmapNda 차량 연동 중")
+        .setContentTitle("RusiWay 차량 연동 중")
         .setContentText("Android Auto 클러스터/HUD로 안내 정보를 전송 중...")
         .setSmallIcon(R.mipmap.ic_launcher)
         .build()
@@ -146,7 +146,7 @@ private class TmapNdaCarSession(private val isCluster: Boolean) : Session() {
     }
 
     override fun onCreateScreen(intent: Intent): Screen {
-        Log.i(TAG, "TmapNda Android Auto 화면 연결됨: action=${intent.action}")
+        Log.i(TAG, "RusiWay Android Auto 화면 연결됨: action=${intent.action}")
         NavLogger.d(carContext, "[TmapNdaHud] Android Auto 화면 연결됨: action=${intent.action}")
 
         navigationManager = carContext.getCarService(NavigationManager::class.java)
@@ -174,7 +174,7 @@ private class TmapNdaCarSession(private val isCluster: Boolean) : Session() {
                     mainHandler.removeCallbacksAndMessages(null)
                     endNavigation("Android Auto 세션 종료")
                     runCatching { navigationManager.clearNavigationManagerCallback() }
-                    Log.i(TAG, "TmapNda Android Auto 화면 연결 종료")
+                    Log.i(TAG, "RusiWay Android Auto 화면 연결 종료")
                     NavLogger.d(carContext, "[TmapNdaHud] Android Auto 화면 연결 종료")
                 }
             }

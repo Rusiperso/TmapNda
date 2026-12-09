@@ -55,7 +55,7 @@ jobs:
           tag_name: ${{ env.TEST_TAG }}
           target_commitish: ${{ github.sha }}
           name: ${{ env.TEST_TAG }}
-          files: app/build/outputs/apk/debug/TmapNda-*.apk
+          files: app/build/outputs/apk/debug/RusiWay-*.apk
           prerelease: true
           make_latest: false
           body: test

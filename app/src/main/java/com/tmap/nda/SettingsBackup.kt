@@ -163,7 +163,7 @@ object SettingsBackup {
             Intent(Intent.ACTION_SEND).apply {
                 type = "application/json"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "TmapNda 설정 백업")
+                putExtra(Intent.EXTRA_SUBJECT, "RusiWay 설정 백업")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
         } catch (e: Exception) {

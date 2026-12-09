@@ -73,7 +73,7 @@ object TmapNdaCarNotifier {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CAR_NOTI_CHANNEL_ID,
-                "TmapNda 차량 안내",
+                "RusiWay 차량 안내",
                 NotificationManager.IMPORTANCE_LOW
             )
             context.getSystemService(NotificationManager::class.java)

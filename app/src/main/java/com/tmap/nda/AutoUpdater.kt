@@ -89,7 +89,7 @@ object AutoUpdater {
     fun installedTestTag(context: Context): String? {
         val p = context.getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE)
         val tag = p.getString(PREF_TEST_APPLIED, null)?.takeIf { it.isNotBlank() } ?: return null
-        return if (p.getString(PREF_TEST_APPLIED_VER, null) == BuildConfig.VERSION_NAME) tag else null
+        return if (p.getString(PREF_TEST_APPLIED_VER, null) == BuildConfig.INTERNAL_VERSION) tag else null
     }
     @Volatile private var pendingTest: Pair<String, String>? = null
 
@@ -141,7 +141,7 @@ object AutoUpdater {
                     val json = JSONObject(response)
                     val tagName = json.getString("tag_name").replace("v", "") // e.g. "1.0.1"
 
-                    val currentVersion = BuildConfig.VERSION_NAME
+                    val currentVersion = BuildConfig.INTERNAL_VERSION
                     val newer = isNewerVersion(currentVersion, tagName)
                     NavLogger.d(context, "[업데이트확인] current=$currentVersion remote=$tagName newer=$newer")
 
@@ -213,7 +213,7 @@ object AutoUpdater {
         return p.getOrElse(0) { 0 } * 10000 + p.getOrElse(1) { 0 } * 100 + p.getOrElse(2) { 0 }
     }
 
-    private fun isFarBehind(latest: String) = versionNum(latest) - versionNum(BuildConfig.VERSION_NAME) >= WARN_GAP
+    private fun isFarBehind(latest: String) = versionNum(latest) - versionNum(BuildConfig.INTERNAL_VERSION) >= WARN_GAP
 
     private fun isNewerVersion(current: String, remote: String): Boolean {
         val currentParts = current.split(".").map { it.toIntOrNull() ?: 0 }
@@ -258,7 +258,7 @@ object AutoUpdater {
             .setPositiveButton("업데이트") { _, _ ->
                 currentUpdateDialog = null
                 if (isTest) context.getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE)
-                    .edit().putString(PREF_TEST_APPLIED, newVersion).putString(PREF_TEST_APPLIED_VER, BuildConfig.VERSION_NAME).apply()
+                    .edit().putString(PREF_TEST_APPLIED, newVersion).putString(PREF_TEST_APPLIED_VER, BuildConfig.INTERNAL_VERSION).apply()
                 downloadAndInstall(context, downloadUrl, newVersion)
             }
             .setNegativeButton("나중에") { dialog, _ ->
@@ -294,7 +294,7 @@ object AutoUpdater {
         // 바꾸고, 그래도 실패하는 기기를 대비해 예외를 잡아 브라우저로 폴백하도록 함
         // (업데이트 확인 때문에 앱이 죽는 일은 없어야 함). #문제시 원복
         val request = DownloadManager.Request(Uri.parse(downloadUrl))
-            .setTitle("TmapNda 업데이트 다운로드 중")
+            .setTitle("RusiWay 업데이트 다운로드 중")
             .setDescription("버전 $version 다운로드 중입니다.")
             .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)

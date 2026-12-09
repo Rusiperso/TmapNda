@@ -174,7 +174,7 @@ object DiscordReporter {
     }
 
     fun appVersion(context: Context): String = try {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
+        BuildConfig.INTERNAL_VERSION
     } catch (e: Exception) { "?" }
 
     /** 로그 파일 끝부분(MAX_LOG_CHARS 이내)만 잘라 텍스트로 반환. 파일 없으면 빈 문자열. */
