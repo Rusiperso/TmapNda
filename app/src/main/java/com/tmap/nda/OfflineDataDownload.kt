@@ -33,7 +33,7 @@ object OfflineDataDownload {
     private const val PREFS = "TmapNdaPrefs"
     private const val KEY_BASE = "offline_data_base"
     // 기본 받는 곳(공개 정보뿐, 열쇠는 들어 있지 않다). 설정 화면에서 바꿀 수 있다.
-    private const val DEFAULT_BASE = "https://api.github.com/repos/Rusiperso/TmapNda/releases/tags/offline-data-20261025"
+    private const val DEFAULT_BASE = "https://api.github.com/repos/Rusiperso/RusiWay/releases/tags/offline-data-20261025"
     private const val KEY_TOKEN = "offline_data_token"
 
     /** 받을 파일: (서버 파일 이름, 폰에 저장될 이름, 설명) */

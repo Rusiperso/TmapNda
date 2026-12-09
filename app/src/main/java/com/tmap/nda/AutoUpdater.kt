@@ -24,7 +24,7 @@ import java.net.URL
 
 object AutoUpdater {
     private const val TAG = "AutoUpdater"
-    private const val GITHUB_LATEST_RELEASE_URL = "https://api.github.com/repos/Rusiperso/TmapNda/releases/latest"
+    private const val GITHUB_LATEST_RELEASE_URL = "https://api.github.com/repos/Rusiperso/RusiWay/releases/latest"
 
     // v17.3: 재억 제보(2026-08-23) - "업데이트 확인해도 안 뜬다"는 문제 원인 발견 -
     // GitHub API를 무인증으로 호출하고 있었는데, 이 방식은 같은 공인 IP당 시간당 60번
@@ -106,7 +106,7 @@ object AutoUpdater {
         // 파이어베이스 규칙상 익명 로그인만 있으면 누구나 이 값을 쓸 수 있어서, 우리 저장소
         // 릴리즈 파일 주소가 아니면 무시(엉뚱한 주소로 유도하는 걸 막음).
         val ok = !tag.isNullOrBlank() && !url.isNullOrBlank() &&
-            url.startsWith("https://github.com/Rusiperso/TmapNda/releases/download/")
+            (url.startsWith("https://github.com/Rusiperso/RusiWay/releases/download/") || url.startsWith("https://github.com/Rusiperso/RusiWay/releases/download/"))
         pendingTest = if (ok) tag!! to url!! else null
     }
 
@@ -213,6 +213,13 @@ object AutoUpdater {
         return p.getOrElse(0) { 0 } * 10000 + p.getOrElse(1) { 0 } * 100 + p.getOrElse(2) { 0 }
     }
 
+    // 화면에 보이는 번호: 속 번호(20.0.01)에서 19를 빼 겉 번호(1.0.01)로 바꿔 보여줌. 옛 번호(19.x)나 test- 태그는 그대로.
+    private fun publicVersion(v: String): String {
+        val p = v.split(".")
+        val major = p.firstOrNull()?.toIntOrNull() ?: return v
+        return if (major >= 20 && p.size == 3) "${major - 19}.${p[1]}.${p[2]}" else v
+    }
+
     private fun isFarBehind(latest: String) = versionNum(latest) - versionNum(BuildConfig.INTERNAL_VERSION) >= WARN_GAP
 
     private fun isNewerVersion(current: String, remote: String): Boolean {
@@ -252,8 +259,8 @@ object AutoUpdater {
         val dialog = AlertDialog.Builder(context, R.style.RoundedDialogTheme)
             .setTitle(if (isTest) "테스트 버전 도착" else "새로운 업데이트 발견")
             .setMessage(
-                if (isTest) "테스트용 버전($newVersion)이 도착했습니다.\n지금 설치하시겠습니까?"
-                else "최신 버전($newVersion)이 등록되었습니다.\n지금 업데이트 하시겠습니까?"
+                if (isTest) "테스트용 버전(${publicVersion(newVersion)})이 도착했습니다.\n지금 설치하시겠습니까?"
+                else "최신 버전(${publicVersion(newVersion)})이 등록되었습니다.\n지금 업데이트 하시겠습니까?"
             )
             .setPositiveButton("업데이트") { _, _ ->
                 currentUpdateDialog = null
@@ -295,7 +302,7 @@ object AutoUpdater {
         // (업데이트 확인 때문에 앱이 죽는 일은 없어야 함). #문제시 원복
         val request = DownloadManager.Request(Uri.parse(downloadUrl))
             .setTitle("RusiWay 업데이트 다운로드 중")
-            .setDescription("버전 $version 다운로드 중입니다.")
+            .setDescription("버전 ${publicVersion(version)} 다운로드 중입니다.")
             .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
 

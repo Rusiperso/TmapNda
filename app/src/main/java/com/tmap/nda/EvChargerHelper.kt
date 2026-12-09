@@ -31,7 +31,7 @@ object EvChargerHelper {
 
     private const val TILE_DEG = 0.2
     private const val RADIUS_M = 15000.0
-    private const val BASE_URL = "https://raw.githubusercontent.com/Rusiperso/TmapNda/ev-data/"
+    private const val BASE_URL = "https://raw.githubusercontent.com/Rusiperso/RusiWay/ev-data/"
     private const val CACHE_MS = 5 * 60 * 1000L
 
     // 같은 격자를 5분 안에 다시 열면 다시 받지 않음(한 격자가 최대 1~2MB라 데이터 아낌).

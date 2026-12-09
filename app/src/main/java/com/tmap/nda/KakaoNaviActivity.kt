@@ -1829,7 +1829,7 @@ class KakaoNaviActivity : AppCompatActivity(), LocationListener {
                 startActivity(
                     Intent(
                         Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://github.com/Rusiperso/TmapNda/blob/openpilot/README.md")
+                        android.net.Uri.parse("https://github.com/Rusiperso/RusiWay/blob/openpilot/README.md")
                     )
                 )
             } catch (e: Exception) {
