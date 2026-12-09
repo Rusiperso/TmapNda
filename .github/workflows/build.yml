@@ -1,9 +1,9 @@
 name: Build and Release APK
 
+# 2026-12-09: 티맵 SDK 저장소가 깃허브 빌드 서버를 막아(403) 태그마다 실패해서 자동 실행을 끔. 지금은 로컬에서 빌드해 릴리즈에 직접 올림.
+# 막힘이 풀리면 아래 workflow_dispatch를 지우고 'push: tags: - v*' 로 되돌리면 자동 빌드가 다시 켜짐.
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
 
 jobs:
   build:
