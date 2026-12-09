@@ -52,8 +52,8 @@ class UdpSenderService : Service() {
 
     private val CHANNEL_ID = "TmapNdaChannel"
     private val UDP_PORT = 7706
-    private val OPKR_UDP_PORT = 17706   // OPKR 가지 수신 포트(폰→콤마)
-    private val OPKR_RECV_PORT = 17705  // OPKR 가지 송신 포트(콤마→폰)
+    private val OPKR_UDP_PORT = 17705   // OPKR 가지로 보내는 포트(폰→콤마) - 재억 단정, 안 맞으면 17706과 서로 바꿈
+    private val OPKR_RECV_PORT = 17706  // OPKR 가지에서 받는 포트(콤마→폰)
     private var targetIp = "255.255.255.255"
 
     // v9.3: 정지 시 남은시간 0 되는 문제 우회용 - 직전 유효 남은시간(초)과 그 시각. #문제시 원복
@@ -1630,14 +1630,14 @@ class UdpSenderService : Service() {
         }
     }
 
-    // OPKR 가지용 추가 수신(UDP 17705). 기존 7705 수신은 그대로 두고 같은 처리 함수로 넘김.
+    // OPKR 가지용 추가 수신(UDP 17706). 기존 7705 수신은 그대로 두고 같은 처리 함수로 넘김.
     private var opkrReceiveSocket: DatagramSocket? = null
     private fun startOpkrReceivingLoop() {
         serviceScope.launch(Dispatchers.IO) {
             try {
                 val s = DatagramSocket(null)
                 s.reuseAddress = true
-                bindToWifiIfAvailable(s, "OPKR 수신용(17705)")
+                bindToWifiIfAvailable(s, "OPKR 수신용(17706)")
                 s.bind(java.net.InetSocketAddress("0.0.0.0", OPKR_RECV_PORT))
                 s.soTimeout = 5000
                 opkrReceiveSocket = s
@@ -1652,7 +1652,7 @@ class UdpSenderService : Service() {
                     handleOpPacket(String(p.data, 0, p.length, Charsets.UTF_8), p.address?.hostAddress)
                 }
             } catch (e: Exception) {
-                NavLogger.e(this@UdpSenderService, "OPKR UDP 17705 수신 소켓 실패: ${e.message}")
+                NavLogger.e(this@UdpSenderService, "OPKR UDP 17706 수신 소켓 실패: ${e.message}")
             }
         }
     }
@@ -1932,7 +1932,7 @@ class UdpSenderService : Service() {
                 try {
                     udpSocket?.send(DatagramPacket(buffer, buffer.size, address, UDP_PORT))
                     anySucceeded = true
-                    // OPKR 가지는 UDP 17706으로 받음(2026-12-09). 같은 내용을 한 번 더 보냄, 실패해도 무시.
+                    // OPKR 가지로 UDP 17705에 보냄(2026-12-09). 같은 내용을 한 번 더 보냄, 실패해도 무시.
                     try { udpSocket?.send(DatagramPacket(buffer, buffer.size, address, OPKR_UDP_PORT)) } catch (_: Exception) {}
                 } catch (e: Exception) {
                     lastError = e
