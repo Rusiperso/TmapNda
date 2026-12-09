@@ -88,7 +88,7 @@ def status(state_dir):
         stations = json.load(f)["stations"]
     page, n, hit = 1, 0, 0
     while True:
-        j = call("getChargerStatus", numOfRows=ROWS, pageNo=page, period=10)
+        j = call("getChargerStatus", numOfRows=ROWS, pageNo=page, period=5)
         its = items(j)
         for x in its:
             n += 1

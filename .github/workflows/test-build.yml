@@ -47,7 +47,7 @@ jobs:
           echo "TEST_TAG=${TAG}" >> "$GITHUB_ENV"
 
       - name: Rename APK
-        run: mv app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/TmapNda-${TEST_TAG}.apk"
+        run: mv app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/RusiWay-${TEST_TAG}.apk"
 
       - name: Create pre-release
         uses: softprops/action-gh-release@v2

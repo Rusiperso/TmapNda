@@ -70,7 +70,7 @@ def load_links():
 def load_previous():
     """직전에 올려둔 jam.json(traffic-data 가지). 노선 받기에 실패했을 때 그 노선만 지난 값으로 메운다."""
     try:
-        url = "https://raw.githubusercontent.com/Rusiperso/TmapNda/traffic-data/jam.json"
+        url = "https://raw.githubusercontent.com/Rusiperso/RusiWay/traffic-data/jam.json"
         with urllib.request.urlopen(url, timeout=20) as r:
             d = json.loads(r.read().decode("utf-8"))
         if int(time.time() * 1000) - int(d.get("updatedAt", 0)) <= REUSE_MAX_AGE_MS:
