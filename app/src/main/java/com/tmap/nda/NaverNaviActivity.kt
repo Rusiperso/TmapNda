@@ -1234,7 +1234,7 @@ class NaverNaviActivity : AppCompatActivity(), LocationListener {
         hudPollHandler.postDelayed(kakaoVolumeSyncRunnable, 250)
 
         try {
-            val vn = BuildConfig.INTERNAL_VERSION
+            val vn = BuildConfig.VERSION_NAME
             binding.tvAppVersion?.text = "v$vn"
         } catch (e: Exception) { /* 무시 */ }
         binding.btnGpsStatus?.text = "GPS 확인 중"

@@ -4592,7 +4592,7 @@ class MapActivity : AppCompatActivity() {
 
             // 앱 버전 표시 (tvAppVersion은 레이아웃에 있는 경우만)
             try {
-                val vn = BuildConfig.INTERNAL_VERSION
+                val vn = BuildConfig.VERSION_NAME
                 binding.tvAppVersion?.text = "v$vn"
             } catch (_: Exception) {}
         }
