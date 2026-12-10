@@ -6,7 +6,7 @@
 
 과속카메라, 구간단속, 방지턱, 제한속도, 다음 회전 정보를 콤마에 알려줘서 길 상황에 맞게 속도를 조절하도록 도와줍니다.
 
-[![Latest Release](https://img.shields.io/github/v/release/Rusiperso/RusiWay?label=%EC%B5%9C%EC%8B%A0%20%EB%B2%84%EC%A0%84&color=3A6EF6)](https://github.com/Rusiperso/RusiWay/releases)
+[![Latest Release](https://img.shields.io/github/v/release/Rusiperso/RusiWay?label=%EC%B5%9C%EC%8B%A0%20%EB%B2%84%EC%A0%84&color=3A6EF6&display_name=release)](https://github.com/Rusiperso/RusiWay/releases)
 [![Platform](https://img.shields.io/badge/Platform-Android-3DDC84)](https://github.com/Rusiperso/RusiWay/releases)
 [![Discord](https://img.shields.io/badge/Discord-참여하기-5865F2)](https://discord.gg/eQhbvUVWKv)
 
