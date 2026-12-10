@@ -4257,9 +4257,10 @@ class NaverNaviActivity : AppCompatActivity(), LocationListener {
         if (isFinishing || isDestroyed || !::naverMap.isInitialized) return
         // 길안내 중 + 가로 화면 + 전체 화면일 때만 차를 운전자 쪽(왼쪽)으로 치우쳐 보이게 한다.
         val active = (isGuidanceRunningNow() || NaverNavigator.isRunning) && activeRouteChoicePanel == null && !parkedActive &&
-            resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
+            (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE || getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE).getBoolean("map_center_exact", false)) &&
             !(android.os.Build.VERSION.SDK_INT >= 24 && isInMultiWindowMode)
         naverMap.anchorXFraction = if (active) DRIVER_SIDE_ANCHOR_X else null
+        naverMap.driverAnchorYFraction = if (active && getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE).getBoolean("map_center_exact", false)) 0.5f else 0.79f
     }
 
     override fun onResume() {

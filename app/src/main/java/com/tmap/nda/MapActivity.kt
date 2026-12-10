@@ -4760,11 +4760,34 @@ class MapActivity : AppCompatActivity() {
             android.view.Choreographer.getInstance().postFrameCallback(this)
         }
     }
+    // 2026-12-10 재억 지적: 기본 지도(카카오 idle)는 이 화면(MapActivity)에 붙어 있는데 가로 정중앙/운전자쪽 위치가 적용 안 됐음. 카카오 안내 화면과 같은 방식으로 가로 위치만 맞춤. #문제시 원복
+    private fun applyKakaoIdleDriverSide() {
+        try {
+            val v = kakaoNaviView ?: return
+            if (!v.isShown) return
+            val mv = v.mapComponent.mapView ?: return
+            val a = mv.anchor
+            val exact = getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE).getBoolean("map_center_exact", false)
+            val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            val tx = if (exact) 0.5f else TMAP_DRIVER_SIDE_X
+            val ty = if (exact) 0.5f else 1f - a.y
+            if (kotlin.math.abs(a.x - tx) < 0.01f && kotlin.math.abs((1f - a.y) - ty) < 0.01f) return
+            mv.moveCamera(
+                com.kakaomobility.knsdk.map.knmaprenderer.objects.KNMapCameraUpdate().zoomTo(mv.zoom).tiltTo(mv.tilt).bearingTo(mv.bearing)
+                    .anchorTo(com.kakaomobility.knsdk.common.util.FloatPoint(tx, ty)), false, false
+            )
+        } catch (e: Exception) {
+            NavLogger.dThrottled(this, "kakao_idle_driver_side_fail", 10_000L, "[카카오기본지도중심] 적용 실패: ${e.message}")
+        }
+    }
     private fun applyTmapDriverSide() {
         try {
             if (isFinishing || isDestroyed || !::binding.isInitialized) return
-            if (resources.configuration.orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE) return
+            val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            val exact = getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE).getBoolean("map_center_exact", false)
+            if (!landscape && !exact) return // 세로 화면은 정중앙을 켰을 때만 손댐(끄면 기존 그대로)
             if (android.os.Build.VERSION.SDK_INT >= 24 && isInMultiWindowMode) return
+            applyKakaoIdleDriverSide()
             val frag = navigationFragment ?: return
             val engine = frag.javaClass.methods.firstOrNull { it.name == "getMapView" && it.parameterCount == 0 }?.invoke(frag) ?: return
             if (tmapScreenCenterGet == null) tmapScreenCenterGet = engine.javaClass.methods.firstOrNull { it.name == "getScreenCenter" && it.parameterCount == 0 }
@@ -4774,9 +4797,11 @@ class MapActivity : AppCompatActivity() {
             val cur = get.invoke(engine) as? android.graphics.Point ?: return
             val w = binding.tmapUILayout.width
             if (w <= 0) return
-            val targetX = (w * TMAP_DRIVER_SIDE_X).toInt()
-            if (kotlin.math.abs(cur.x - targetX) < 3) return
-            set.invoke(engine, android.graphics.Point(targetX, cur.y))
+            val h = binding.tmapUILayout.height
+            val targetX = (w * (if (exact) 0.5f else TMAP_DRIVER_SIDE_X)).toInt()
+            val targetY = if (exact && h > 0) (h * 0.5f).toInt() else cur.y
+            if (kotlin.math.abs(cur.x - targetX) < 3 && kotlin.math.abs(cur.y - targetY) < 3) return
+            set.invoke(engine, android.graphics.Point(targetX, targetY))
         } catch (e: Exception) {
             NavLogger.dThrottled(this, "tmap_driver_side_fail", 10_000L, "[티맵운전자쪽중심] 적용 실패: ${e.message}")
         }

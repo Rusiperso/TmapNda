@@ -5204,15 +5204,17 @@ class KakaoNaviActivity : AppCompatActivity(), LocationListener {
         try {
             if (isFinishing || isDestroyed || !::naviView.isInitialized) return
             if (!isGuidanceRunningNow() || activeRouteChoicePanel != null || parkedActive) return
-            if (resources.configuration.orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE) return
+            val exact = getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE).getBoolean("map_center_exact", false)
+            if (resources.configuration.orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE && !exact) return // 세로는 정중앙 켰을 때만
             if (android.os.Build.VERSION.SDK_INT >= 24 && isInMultiWindowMode) return
             val mv = naviView.mapComponent.mapView ?: return
             val a = mv.anchor
-            if (kotlin.math.abs(a.x - DRIVER_SIDE_ANCHOR_X) < 0.01f) return
+            val ty = if (exact) 0.5f else 1f - a.y
+            if (kotlin.math.abs(a.x - DRIVER_SIDE_ANCHOR_X) < 0.01f && kotlin.math.abs((1f - a.y) - ty) < 0.01f) return
             // getAnchor()의 y는 아래쪽 기준, anchorTo()의 y는 위쪽 기준이라 뒤집어 넣음(안 그러면 차가 위로 튐).
             mv.moveCamera(
                 KNMapCameraUpdate().zoomTo(mv.zoom).tiltTo(mv.tilt).bearingTo(mv.bearing)
-                    .anchorTo(FloatPoint(DRIVER_SIDE_ANCHOR_X, 1f - a.y)), false, false
+                    .anchorTo(FloatPoint(DRIVER_SIDE_ANCHOR_X, ty)), false, false
             )
         } catch (e: Exception) {
             NavLogger.e(this, "[운전자쪽중심] 적용 실패: ${e.message}")
