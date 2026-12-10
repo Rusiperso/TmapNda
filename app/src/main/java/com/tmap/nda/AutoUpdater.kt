@@ -253,6 +253,10 @@ object AutoUpdater {
         // "이미 떠 있어요" 토스트만 반복되고 정작 업데이트 버튼을 누를 방법이 없이 갇혀버림.
         // 기존 창을 재사용하는 대신 안전하게 닫고, 지금 호출한 화면(context) 기준으로 새
         // 창을 다시 맨 앞에 띄우도록 변경 - 어디 가려져 있었든 확실히 다시 보이게 함. #문제시 원복
+        if (isDownloading(context)) {
+            NavLogger.d(context, "[업데이트확인] 이미 받는 중이라 안내창 생략")
+            return
+        }
         if (currentUpdateDialog?.isShowing == true) {
             try {
                 currentUpdateDialog?.dismiss()
@@ -287,10 +291,32 @@ object AutoUpdater {
         NavLogger.d(context, "[업데이트확인] 다이얼로그 표시 완료")
     }
 
+    // 2026-12-10 제보: 큰 파일(수백MB)을 받는 중에 안내창이 다시 떠서 "업데이트"를 또 누르면 같은 파일을 또 받고,
+    // 받던 파일까지 지워서 끝나지 않았음. 받는 중이면 새로 받지 않고 안내창도 띄우지 않음. #문제시 원복
+    @Volatile private var activeDownloadId = -1L
+
+    private fun isDownloading(context: Context): Boolean {
+        val id = activeDownloadId
+        if (id < 0) return false
+        return try {
+            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            dm.query(DownloadManager.Query().setFilterById(id))?.use { c ->
+                if (!c.moveToFirst()) return false
+                val st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                st == DownloadManager.STATUS_PENDING || st == DownloadManager.STATUS_RUNNING || st == DownloadManager.STATUS_PAUSED
+            } ?: false
+        } catch (e: Exception) { false }
+    }
+
     private fun downloadAndInstall(context: Context, downloadUrl: String, version: String) {
+        if (isDownloading(context)) {
+            NavLogger.d(context, "[업데이트확인] 이미 받는 중이라 새로 받지 않음")
+            Toast.makeText(context, "이미 받는 중이에요. 알림창에서 진행 상황을 볼 수 있어요", Toast.LENGTH_LONG).show()
+            return
+        }
         Toast.makeText(context, "업데이트 다운로드를 시작합니다...", Toast.LENGTH_SHORT).show()
 
-        val fileName = "TmapNda_$version.apk"
+        val fileName = "RusiWay_$version.apk"
         val destinationDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
         val destinationFile = File(destinationDir, fileName)
 
@@ -327,13 +353,16 @@ object AutoUpdater {
             return
         }
 
+        activeDownloadId = downloadId
+        val appCtx = context.applicationContext
         val onComplete = object : BroadcastReceiver() {
             override fun onReceive(ctxt: Context, intent: Intent) {
                 val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
                 if (id == downloadId) {
                     installApk(context, destinationFile)
+                    activeDownloadId = -1L
                     try {
-                        context.unregisterReceiver(this)
+                        appCtx.unregisterReceiver(this)
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }
@@ -342,9 +371,9 @@ object AutoUpdater {
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.registerReceiver(onComplete, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED)
+            appCtx.registerReceiver(onComplete, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED)
         } else {
-            context.registerReceiver(onComplete, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+            appCtx.registerReceiver(onComplete, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
         }
     }
 

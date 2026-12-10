@@ -1743,7 +1743,11 @@ class UdpSenderService : Service() {
     private var v6SendSocket: DatagramSocket? = null
     private var v6RecvSocket: DatagramSocket? = null
 
+    // 2026-12-10 OPKR(C2) 방식: 콤마가 보내는 "주소 알림"을 듣고 콤마의 7712번으로 직접 연결해 줄 단위 JSON을 보냄. #문제시 원복
+    private val opkrLink by lazy { OpkrLink(this) { latestPayload } }
+
     private fun handleOpPacket(data: String, srcAddr: String?) {
+        if (opkrLink.handleAdvert(data, srcAddr)) return
         // v: 재억 제보(2026-09-03) - 콤마(carrot_man.broadcast_version_info)는 폰에서
         // 패킷을 한 번이라도 받으면 그때부터 폰 주소로 **초당 20개**를 직접 쏘고,
         // 못 받는 동안에는 브로드캐스트로 **초당 1개**만 뿌리게 돼 있음. 즉 이 숫자
@@ -2509,6 +2513,7 @@ class UdpSenderService : Service() {
         // (신호 → 소켓 close 순서를 지키지 않으면, 루프가 아직 receive() 중인 소켓을
         //  다른 스레드가 close()해서 EBADF가 발생할 수 있다.)
         isRunning.set(false)
+        try { opkrLink.stop() } catch (_: Exception) {}
 
         try {
             wifiNetworkCallback?.let {
