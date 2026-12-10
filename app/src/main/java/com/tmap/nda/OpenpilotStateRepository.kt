@@ -64,6 +64,10 @@ object OpenpilotStateRepository {
     private val _sending = MutableLiveData(false)
     val sending: LiveData<Boolean> get() = _sending
 
+    // 2026-12-10: OPKR(TCP 7712) 직접 연결이 살아있으면 "회신 없음"이 아님.
+    @Volatile var opkrConnected: Boolean = false
+        set(v) { if (field != v) { field = v; _sending.postValue(_sending.value ?: false) } } // 화면 갱신 신호
+
     fun markSending(sending: Boolean) {
         if (_sending.value != sending) _sending.postValue(sending)
     }
@@ -72,7 +76,7 @@ object OpenpilotStateRepository {
     fun isNoReply(): Boolean {
         val s = _state.value
         val mainConnected = s != null && s.ip.isNotEmpty() && s.ip != "-"
-        return _sending.value == true && !mainConnected && _ndaConnected.value != true
+        return _sending.value == true && !mainConnected && _ndaConnected.value != true && !opkrConnected
     }
 
     @Volatile private var vehicleSpeedMs = 0.0

@@ -88,6 +88,7 @@ class OpkrLink(
             sock.connect(InetSocketAddress(ip, port), 2500)
             currentSocket = sock
             connected = true
+            OpenpilotStateRepository.opkrConnected = true
             NavLogger.d(context, "[OPKR] 콤마 연결됨: $ip:$port (폰쪽 주소=${local?.hostAddress ?: "기본"})")
             val out = sock.getOutputStream()
             while (currentKey == key && !sock.isClosed) {
@@ -111,6 +112,7 @@ class OpkrLink(
             }
         } finally {
             connected = false
+            OpenpilotStateRepository.opkrConnected = false
             try { sock?.close() } catch (_: Exception) {}
             synchronized(lock) {
                 if (currentKey == key) currentKey = null   // 다음 알림(2초 뒤)에 다시 연결 시도

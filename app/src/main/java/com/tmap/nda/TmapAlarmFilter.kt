@@ -26,6 +26,8 @@ object TmapAlarmFilter {
             if (list.isEmpty() || !enabled()) return list
             var out: ArrayList<String>? = null
             val safetyText = list.any { !it.contains("<alarm>") && TAG_REGEX.replace(it, "").let { t -> SAFETY_WORDS.any { w -> t.contains(w) } } }
+            // 2026-12-10 진단: 티맵이 읽으려는 안내 문장 목록을 남김("00m 앞 과속단속 구간" 멘트가 요청되는지 확인용).
+            NavLogger.d("[티맵음성요청] 목록=${list.map { TAG_REGEX.replace(it, "").trim().take(60) }} 안내음량저장=${NavLogger.appContext?.getSharedPreferences("TmapNdaPrefs", android.content.Context.MODE_PRIVATE)?.getInt("guide_volume_percent", -1)}")
             for ((i, item) in list.withIndex()) {
                 if (!item.contains("<alarm>")) { out?.add(item); continue }
                 val code = TAG_REGEX.replace(item, "").trim()

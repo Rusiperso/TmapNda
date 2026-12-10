@@ -1515,8 +1515,8 @@ class KakaoNaviActivity : AppCompatActivity(), LocationListener {
             } else {
                 // v19.4.97: 신호는 보내는데 회신이 없으면 "연결 대기" 대신 "회신 없음" 한 줄. #문제시 원복
                 binding.tvConnectionStatus?.text =
-                    if (OpenpilotStateRepository.isNoReply()) "Comma 회신 없음" else "Comma 연결 대기"
-                binding.tvConnectionStatus?.setTextColor(android.graphics.Color.parseColor("#C8C8C8"))
+                    if (OpenpilotStateRepository.opkrConnected) "OPKR 연결됨" else if (OpenpilotStateRepository.isNoReply()) "Comma 회신 없음" else "Comma 연결 대기"
+                binding.tvConnectionStatus?.setTextColor(android.graphics.Color.parseColor(if (OpenpilotStateRepository.opkrConnected) "#4CAF50" else "#C8C8C8"))
                 binding.vConnectionDot?.setBackgroundResource(R.drawable.shape_circle_gray)
             }
         }
