@@ -143,8 +143,10 @@ class OpkrLink(
             put("foreground", true)
             put("foreground_since_elapsed_ms", startedAt)
         }
+        // 2026-12-11: 카카오/네이버 길안내 중엔 OPKR 쪽에 "네이버"로 알림(콤마 화면에 N 표시). 티맵 안내는 그대로 tmap. #문제시 원복
+        val srcName = if (KakaoRouteDataRepository.isFresh(5000L)) "naver-map" else "tmap"
         return JSONObject().apply {
-            put("source", "tmap")
+            put("source", srcName)
             put("navi_state", state)
             if (hasPos) put("rgdata", rg)
         }.toString()
