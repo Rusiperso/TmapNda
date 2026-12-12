@@ -1043,6 +1043,43 @@
             android:includeFontPadding="false"/>
     </LinearLayout>
 
+    <!-- 당근파일럿 설정 페이지(콤마ip:7000) 바로가기 -->
+    <LinearLayout
+        android:id="@+id/btnCarrotSettings"
+        android:visibility="gone"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:layout_gravity="top|start"
+        android:layout_marginTop="76dp"
+        android:layout_marginStart="98dp"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="@drawable/shape_rounded_gray"
+        android:contentDescription="당근설정"
+        android:tooltipText="당근설정"
+        android:elevation="20dp"
+        android:clickable="true"
+        android:focusable="true">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🥕"
+            android:textSize="22sp"
+            android:includeFontPadding="false"/>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="당근설정"
+            android:textColor="#FFFFFF"
+            android:textSize="8sp"
+            android:shadowColor="#FF000000"
+            android:shadowDx="0"
+            android:shadowDy="0"
+            android:shadowRadius="4.5"
+            android:includeFontPadding="false"/>
+    </LinearLayout>
+
     <!-- v: 신규기능(미니 플레이어) - 카카오 화면(activity_kakao_navi.xml)과 동일 구조/ID.
          #문제시 원복 -->
     <FrameLayout

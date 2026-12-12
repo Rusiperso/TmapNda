@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 시작할 때 지나가는 로고(스플래시)를 크게: 둥글게 잘리는 앱 아이콘 대신 그림 자체를 쓴다 -->
+    <style name="Theme.TmapNda" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/ic_rusi_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_rusi_splash</item>
+    </style>
+</resources>

@@ -324,6 +324,7 @@ class NaverNaviActivity : AppCompatActivity(), LocationListener {
                 binding.btnAddWaypoint?.visibility = if (prefs.getBoolean("show_waypoint_button", true)) View.VISIBLE else View.GONE
                 binding.btnNearbyCategory?.visibility = if (prefs.getBoolean("show_category_button", true)) View.VISIBLE else View.GONE
                 binding.btnFavorites?.visibility = if (prefs.getBoolean("show_favorites_button", true)) View.VISIBLE else View.GONE
+                CarrotSettingsLink.sync(this@NaverNaviActivity, binding.btnCarrotSettings)
                 syncMenuButtonDetach()
                 binding.btnToggleTopPanel?.visibility = if (prefs.getBoolean("show_toggle_top_panel_button", false)) View.VISIBLE else View.GONE
                 binding.flMiniPlayerContainer?.let { outer ->
@@ -583,6 +584,7 @@ class NaverNaviActivity : AppCompatActivity(), LocationListener {
         val quickItems = ArrayList<QuickIconGrid.Item>()
         binding.btnFavorites?.let { btn -> quickItems.add(QuickIconGrid.Item(btn, "btnFavorites", 0) { btn.performClick() }) }
         binding.btnNearbyCategory?.let { btn -> quickItems.add(QuickIconGrid.Item(btn, "btnNearbyCategory", 1) { btn.performClick() }) }
+            binding.btnCarrotSettings?.let { btn -> btn.setOnClickListener { CarrotSettingsLink.open(this) }; quickItems.add(QuickIconGrid.Item(btn, "btnCarrotSettings", 5) { btn.performClick() }) }
         binding.btnAddWaypoint?.let { btn -> quickItems.add(QuickIconGrid.Item(btn, "btnAddWaypoint", 2) { btn.performClick() }) }
         binding.btnCancelWaypoint?.let { btn -> quickItems.add(QuickIconGrid.Item(btn, "btnCancelWaypoint", 3) { btn.performClick() }) }
         QuickIconGrid.snapTargets = { listOfNotNull(binding.tvCurrentSpeed?.parent as? View, binding.tvConnectionStatus?.parent?.parent as? View) }
@@ -593,6 +595,7 @@ class NaverNaviActivity : AppCompatActivity(), LocationListener {
             binding.btnAddWaypoint?.visibility = if (p.getBoolean("show_waypoint_button", true)) View.VISIBLE else View.GONE
             binding.btnNearbyCategory?.visibility = if (p.getBoolean("show_category_button", true)) View.VISIBLE else View.GONE
             binding.btnFavorites?.visibility = if (p.getBoolean("show_favorites_button", true)) View.VISIBLE else View.GONE
+            CarrotSettingsLink.sync(this@NaverNaviActivity, binding.btnCarrotSettings)
             syncMenuButtonDetach()
         }
         // v19.3.37: 재억 요청 - Tmap 화면과 동일한 상단바 표시/숨김 플로팅 버튼. 카카오
@@ -1429,6 +1432,7 @@ class NaverNaviActivity : AppCompatActivity(), LocationListener {
                 binding.btnNearbyCategory?.visibility = if (showCategoryButton) View.VISIBLE else View.GONE
                 binding.btnFavorites?.visibility = if (getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE)
                         .getBoolean("show_favorites_button", true)) View.VISIBLE else View.GONE
+                CarrotSettingsLink.sync(this@NaverNaviActivity, binding.btnCarrotSettings)
                 syncMenuButtonDetach()
                 binding.btnCancelWaypoint?.visibility = if (showCancelWaypointButton && activeWaypoints.isNotEmpty()) View.VISIBLE else View.GONE
                 // v19.3.44: 재억 요청 - 상단바 표시/숨김 플로팅 버튼은 기본 안 보이고, 설정에서
@@ -4295,6 +4299,7 @@ class NaverNaviActivity : AppCompatActivity(), LocationListener {
             binding.btnNearbyCategory?.visibility = if (showCategoryButton) View.VISIBLE else View.GONE
             binding.btnFavorites?.visibility = if (getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE)
                     .getBoolean("show_favorites_button", true)) View.VISIBLE else View.GONE
+            CarrotSettingsLink.sync(this@NaverNaviActivity, binding.btnCarrotSettings)
             syncMenuButtonDetach()
             binding.btnCancelWaypoint?.visibility = if (showCancelWaypointButton && activeWaypoints.isNotEmpty()) View.VISIBLE else View.GONE
             if (showCancelWaypointButton && activeWaypoints.isNotEmpty()) {

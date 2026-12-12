@@ -744,6 +744,12 @@ object PanelDragHelper {
             setTextColor(android.graphics.Color.WHITE)
             setPadding(40, 0, 40, 32)
         }
+        val showCarrotButtonCheckBox = android.widget.Switch(context).apply {
+            text = "당근 접속 버튼 (콤마 ip:7000)"
+            isChecked = pref.getBoolean("show_carrot_button", false)
+            setTextColor(android.graphics.Color.WHITE)
+            setPadding(40, 0, 40, 32)
+        }
         val manualUpdateOnlyCheckBox = android.widget.Switch(context).apply {
             text = "수동 업데이트만 (메뉴에서 직접 눌러야 확인)"
             isChecked = pref.getBoolean("manual_update_only", false)
@@ -1048,6 +1054,7 @@ object PanelDragHelper {
             showWaypointButtonCheckBox,      // 경유지 버튼 표시
             showCategoryButtonCheckBox,      // 카테고리 버튼 표시
             showFavoritesButtonCheckBox,     // 즐겨찾기 버튼 표시
+            showCarrotButtonCheckBox,        // 당근 접속 버튼 표시
             showCancelWaypointButtonCheckBox, // 경유지 취소 버튼 표시
             detachMenuButtonCheckBox,        // 메뉴버튼 분리
             lockQuickIconsCheckBox,          // 아이콘 위치 잠금
@@ -1484,6 +1491,7 @@ object PanelDragHelper {
                     .putBoolean("show_waypoint_button", showWaypointButtonCheckBox.isChecked)
                     .putBoolean("show_category_button", showCategoryButtonCheckBox.isChecked)
                     .putBoolean("show_favorites_button", showFavoritesButtonCheckBox.isChecked)
+                    .putBoolean("show_carrot_button", showCarrotButtonCheckBox.isChecked)
                     .putBoolean("map_center_exact", mapCenterModeCheckBox.isChecked)
                     .putBoolean("manual_update_only", manualUpdateOnlyCheckBox.isChecked)
                     .putBoolean(MenuButtonDetach.PREF_KEY, detachMenuButtonCheckBox.isChecked)

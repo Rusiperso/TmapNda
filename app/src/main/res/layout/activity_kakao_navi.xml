@@ -901,6 +901,43 @@
             android:includeFontPadding="false"/>
     </LinearLayout>
 
+    <!-- 당근파일럿 설정 페이지(콤마ip:7000) 바로가기 -->
+    <LinearLayout
+        android:id="@+id/btnCarrotSettings"
+        android:visibility="gone"
+        android:layout_width="50dp"
+        android:layout_height="50dp"
+        android:layout_gravity="top|start"
+        android:layout_marginTop="56dp"
+        android:layout_marginStart="126dp"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="@drawable/shape_rounded_gray"
+        android:contentDescription="당근설정"
+        android:tooltipText="당근설정"
+        android:elevation="20dp"
+        android:clickable="true"
+        android:focusable="true">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🥕"
+            android:textSize="18sp"
+            android:includeFontPadding="false"/>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="당근설정"
+            android:textColor="#FFFFFF"
+            android:textSize="7sp"
+            android:shadowColor="#FF000000"
+            android:shadowDx="0"
+            android:shadowDy="0"
+            android:shadowRadius="4.5"
+            android:includeFontPadding="false"/>
+    </LinearLayout>
+
     <LinearLayout
         android:id="@+id/btnAddWaypoint"
         android:layout_width="50dp"

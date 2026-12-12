@@ -312,6 +312,7 @@ class MapActivity : AppCompatActivity() {
                     if (prefs.getBoolean("show_category_button", true)) View.VISIBLE else View.GONE
                 binding.btnFavorites?.visibility =
                     if (prefs.getBoolean("show_favorites_button", true)) View.VISIBLE else View.GONE
+                CarrotSettingsLink.sync(this@MapActivity, binding.btnCarrotSettings)
                 syncMenuButtonDetach()
                 binding.btnToggleTopPanel?.visibility =
                     if (prefs.getBoolean("show_toggle_top_panel_button", false)) View.VISIBLE else View.GONE
@@ -387,6 +388,7 @@ class MapActivity : AppCompatActivity() {
 
         binding = ActivityMapBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        StartupLogo.show(this)
         inflatedOrientation = resources.configuration.orientation
 
         // v2.6: 좌측 세로 패널 -> 상단 가로 바로 구조를 바꾸면서, 예전 HudScale(패널 "폭"을
@@ -613,6 +615,7 @@ class MapActivity : AppCompatActivity() {
             val quickItems = ArrayList<QuickIconGrid.Item>()
             binding.btnFavorites?.let { btn -> quickItems.add(QuickIconGrid.Item(btn, "btnFavorites", 0) { btn.performClick() }) }
             binding.btnNearbyCategory?.let { btn -> quickItems.add(QuickIconGrid.Item(btn, "btnNearbyCategory", 1) { btn.performClick() }) }
+            binding.btnCarrotSettings?.let { btn -> btn.setOnClickListener { CarrotSettingsLink.open(this) }; quickItems.add(QuickIconGrid.Item(btn, "btnCarrotSettings", 5) { btn.performClick() }) }
             // v: 재억 재제보(2026-09-19) - "부모의 부모"로 상태 칩을 찾던 방식이 세로모드
             // 레이아웃 구조 차이 때문에 상단바 전체를 가리켜버려서 즐겨찾기 버튼이
             // 뻥튀기되는 문제가 있었음. 레이아웃에 직접 id(llStatusChip)를 붙여서
@@ -2047,6 +2050,7 @@ class MapActivity : AppCompatActivity() {
             binding.btnNearbyCategory?.visibility = if (showCategoryButton) View.VISIBLE else View.GONE
             binding.btnFavorites?.visibility = if (getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE)
                     .getBoolean("show_favorites_button", true)) View.VISIBLE else View.GONE
+            CarrotSettingsLink.sync(this@MapActivity, binding.btnCarrotSettings)
             syncMenuButtonDetach()
             // v19.3.44: 재억 요청 - 상단바 표시/숨김 플로팅 버튼은 기본 안 보이고, 설정에서
             // 켰을 때만 보이게. 다른 설정들처럼 저장 즉시 반영. #문제시 원복
@@ -4821,6 +4825,7 @@ class MapActivity : AppCompatActivity() {
             binding.btnNearbyCategory?.visibility = if (showCategoryButton) View.VISIBLE else View.GONE
             binding.btnFavorites?.visibility = if (getSharedPreferences("TmapNdaPrefs", Context.MODE_PRIVATE)
                     .getBoolean("show_favorites_button", true)) View.VISIBLE else View.GONE
+            CarrotSettingsLink.sync(this@MapActivity, binding.btnCarrotSettings)
             syncMenuButtonDetach()
             // v19.3.44: 재억 요청 - 상단바 표시/숨김 플로팅 버튼은 기본 안 보이고, 설정에서
             // 켰을 때만 보이게. 다른 설정들처럼 저장 즉시 반영. #문제시 원복

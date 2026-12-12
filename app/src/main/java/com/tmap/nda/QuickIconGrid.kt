@@ -198,8 +198,10 @@ object QuickIconGrid {
                     }
                     is TextView -> {
                         // 이모티콘(❤️)은 칸을 꽉 채워 그려지고 나머지 그림은 안쪽 여백이 있어서, 눈에 보이는 크기가 같아지게 이모티콘을 더 작게 지정. 나머지 글자는 모두 같은 크기
-                        val isEmoji = child.text.any { it.code in 0x2000..0x2BFF || it.code == 0xFE0F }
-                        child.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isEmoji) EMOJI_SP else LABEL_SP)
+                        val isEmoji = child.text.any { it.code in 0x2000..0x2BFF || it.code == 0xFE0F || it.isSurrogate() }
+                        // 🥕처럼 글자 두 칸짜리 이모티콘은 같은 크기로 그려도 작아 보여서 조금 더 키움
+                        val isWideEmoji = child.text.any { it.isSurrogate() }
+                        child.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isWideEmoji) EMOJI_SP * 1.35f else if (isEmoji) EMOJI_SP else LABEL_SP)
                         (child.layoutParams as? LinearLayout.LayoutParams)?.let { cp ->
                             val wantStart = if (isEmoji) 0 else dpPx(context, 5f).toInt()
                             if (cp.topMargin != 0 || cp.marginStart != wantStart) {
