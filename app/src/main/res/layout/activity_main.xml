@@ -185,7 +185,7 @@
         android:id="@+id/tvNicknameNotice"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="디스코드 닉네임과 동일하게 맞춰 주세요"
+        android:text="디스코드 닉네임의 _ 앞 이름만 적어 주세요 (예: 닉네임이 OO_Mq4Pe_당근 이면 OO)"
         android:textColor="#E53935"
         android:textSize="12sp"
         android:layout_marginStart="4dp"
