@@ -294,6 +294,7 @@ class MainActivity : AppCompatActivity() {
         binding.etAppKey.setText(savedAppKey)
         binding.etOpinetApiKey.setText(savedOpinetKey)
         binding.etEvChargerApiKey.setText(savedEvChargerKey)
+        binding.etMuseApiKey.setText(sharedPref.getString(MuseAssistant.KEY_PREF, ""))
         binding.etTargetIp.setText(savedTargetIp)
         binding.cbBackgroundLocation.isChecked = savedReqBackground
 
@@ -409,6 +410,7 @@ class MainActivity : AppCompatActivity() {
                 putString("APP_KEY", appKey)
                 putString("opinet_api_key", opinetKey)
                 putString("ev_charger_api_key", evChargerKey)
+                putString(MuseAssistant.KEY_PREF, binding.etMuseApiKey.text.toString().trim())
                 putString("TARGET_IP", targetIp)
                 putBoolean("REQ_BACKGROUND", reqBackground)
                 putBoolean("REQ_NAVDY", reqNavdy)

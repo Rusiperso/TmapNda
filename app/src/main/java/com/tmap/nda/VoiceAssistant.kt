@@ -762,6 +762,26 @@ class VoiceAssistant(private val activity: Activity, private val host: Host) {
                 return
             }
         }
+        // 뮤즈(무료 AI): 키가 있으면 못 알아들은 말을 AI가 기능 목록에서 골라줌. 실패/해당없음이면 기존 방식으로 이어감. #문제시 원복
+        if (MuseAssistant.isEnabled(activity)) {
+            val favNames = try { favoriteEntries().map { it.second.name } } catch (e: Exception) { emptyList() }
+            val setNames = voiceSettings.map { it.aliases.first() }
+            MuseAssistant.interpret(activity, cands[0], favNames, setNames) { phrase ->
+                activity.runOnUiThread {
+                    if (phrase != null) {
+                        if (handle(phrase, strict = true)) return@runOnUiThread
+                        // 장소 안내("OO 가자")는 확실한 명령이 아니어도 목적지 검색으로 처리
+                        if (phrase.endsWith("가자")) { handle(phrase, strict = false); return@runOnUiThread }
+                    }
+                    fallbackAfterRules(cands)
+                }
+            }
+            return
+        }
+        fallbackAfterRules(cands)
+    }
+
+    private fun fallbackAfterRules(cands: List<String>) {
         // 정확히 맞는 것이 없으면, 후보들 중 즐겨찾기 이름과 소리가 가장 비슷한 것을 골라 되물음
         var best: Triple<GoParse, HistoryEntry, Double>? = null
         for (c in cands) {
